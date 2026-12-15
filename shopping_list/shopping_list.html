@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartEye Shopping List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --line: #e2e8f0; --tint: #f8fafc;
+  --blue: #2a78d6; --blue-d: #1e3a8a; --blue-50: #eff6ff;
+  --green: #1baf7a; --green-d: #065f46; --green-50: #ecfdf5;
+  --orange: #eb6834; --orange-d: #9a3412; --orange-50: #fff7ed;
+  --red: #d03b3b; --red-50: #fef2f2; --navy: #0b1220;
+}
+@page { size: A4; margin: 12mm 13mm 13mm 13mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink-2); font: 400 9.2pt/1.38 Inter, "Noto Sans", sans-serif; }
+h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; color: var(--ink); margin: 0; line-height: 1.15; }
+svg { font-family: Inter, "Noto Sans", sans-serif; }
+
+/* header */
+.head { background: var(--navy); color: #e2e8f0; border-radius: 4mm; padding: 5mm 7mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
+.head h1 { color: #fff; font-size: 23pt; letter-spacing: -0.3px; }
+.head .eyebrow { font: 700 7.5pt Inter, sans-serif; letter-spacing: 1.6px; text-transform: uppercase; color: #7dd3fc; margin-bottom: 1.5mm; }
+.head p { margin: 1.5mm 0 0; color: #cbd5e1; font-size: 9.5pt; }
+.head .total { text-align: right; white-space: nowrap; }
+.head .total b { display: block; font: 700 22pt "Space Grotesk", Inter, sans-serif; color: #fff; }
+.head .total span { font-size: 8.5pt; color: #94a3b8; }
+
+/* section labels */
+.sec { display: flex; align-items: center; gap: 3mm; margin: 5mm 0 2.6mm; }
+.sec .tag { font: 800 7.8pt Inter, sans-serif; letter-spacing: 1.4px; text-transform: uppercase; padding: 1.2mm 2.8mm; border-radius: 99px; }
+.sec h2 { font-size: 13pt; }
+.sec .note { margin-left: auto; color: var(--muted); font-size: 8.5pt; }
+.must .tag { background: var(--blue); color: #fff; }
+.rec .tag { background: var(--green); color: #fff; }
+.case .tag { background: var(--orange); color: #fff; }
+.no .tag { background: var(--red); color: #fff; }
+
+/* item cards */
+.item { display: grid; grid-template-columns: 60mm 1fr; gap: 5mm; border: 0.3mm solid var(--line); border-radius: 3.5mm; padding: 3.2mm 4mm; margin-bottom: 3mm; break-inside: avoid; }
+.must .item { border-left: 1.6mm solid var(--blue); }
+.rec .item { border-left: 1.6mm solid var(--green); }
+.case .item { border-left: 1.6mm solid var(--orange); }
+.pic { border-radius: 2.5mm; overflow: hidden; background: var(--tint); display: flex; align-items: center; justify-content: center; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic.contain img { object-fit: contain; }
+.pic.h44 { height: 40mm; } .pic.h38 { height: 38mm; } .pic.h32 { height: 32mm; }
+.pic.drawing { background: #f1f5f9; padding: 1mm; }
+.pic.drawing svg { width: 100%; height: 100%; }
+.twin { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+.twin figure { margin: 0; }
+.twin figcaption { font-size: 7.8pt; color: var(--muted); text-align: center; margin-top: 1mm; line-height: 1.25; }
+.twin figcaption b { color: var(--ink); }
+.caption { font-size: 7.5pt; color: var(--muted); margin-top: 1.2mm; text-align: center; }
+
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
+.top h3 { font-size: 13pt; }
+.box { width: 4.2mm; height: 4.2mm; border: 0.45mm solid var(--ink-2); border-radius: 0.8mm; display: inline-block; vertical-align: -0.6mm; margin-right: 2mm; }
+.price { font: 700 13pt "Space Grotesk", Inter, sans-serif; color: var(--ink); white-space: nowrap; }
+.price small { font: 500 7.5pt Inter, sans-serif; color: var(--muted); }
+.ask { margin: 1.6mm 0 1.8mm; background: var(--blue-50); border-radius: 2mm; padding: 2mm 3mm; color: var(--blue-d); }
+.rec .ask { background: var(--green-50); color: var(--green-d); }
+.case .ask { background: var(--orange-50); color: var(--orange-d); }
+.ask b { font-weight: 700; }
+.why { margin: 0 0 1.6mm; }
+.checks { margin: 0; padding: 0; list-style: none; }
+.checks li { position: relative; padding-left: 5mm; margin: 0.6mm 0; }
+.checks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 800; }
+.checks li.warn::before { content: "!"; color: var(--orange); left: 1mm; }
+.label { font: 700 7.4pt Inter, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5mm; }
+
+/* compact items on page 2 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.mini { border: 0.3mm solid var(--line); border-radius: 3.5mm; padding: 3.5mm; break-inside: avoid; }
+.rec .mini { border-top: 1.4mm solid var(--green); }
+.case .mini { border-top: 1.4mm solid var(--orange); }
+.mini .pic { margin-bottom: 2.5mm; }
+.mini h3 { font-size: 10.6pt; }
+.mini .price { font-size: 11.5pt; }
+.mini p { margin: 1.5mm 0 0; }
+
+.nolist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 4mm; margin: 0; padding: 3.5mm 4mm; list-style: none; background: var(--red-50); border-radius: 3mm; }
+.nolist li { padding-left: 5mm; position: relative; color: var(--ink-2); }
+.nolist li::before { content: "✗"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
+
+table.sum { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+table.sum td { padding: 1.8mm 2mm; border-bottom: 0.3mm solid var(--line); }
+table.sum td.n { text-align: right; font-weight: 700; color: var(--ink); white-space: nowrap; }
+table.sum tr.t td { border-bottom: none; border-top: 0.5mm solid var(--ink); font-weight: 800; color: var(--ink); font-size: 10.5pt; }
+
+.page2 { break-before: page; }
+.credits { margin-top: 5mm; font-size: 6.8pt; line-height: 1.35; color: #94a3b8; border-top: 0.3mm solid var(--line); padding-top: 2mm; }
+.credits b { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<header class="head">
+  <div>
+    <div class="eyebrow">SmartEye · Dr. Fatma's hardware project</div>
+    <h1>Shopping list</h1>
+    <p>Show this to the shop. Tick each box as you buy it. Prices are approximate (Nov 2026).</p>
+  </div>
+  <div class="total"><b>≈ 640 EGP</b><span>must-buy parts</span></div>
+</header>
+
+<div class="must">
+  <div class="sec"><span class="tag">Must buy</span><h2>The 3 parts SmartEye needs</h2><span class="note">No soldering, no wires</span></div>
+
+  <!-- 1. ESP32-CAM -->
+  <div class="item">
+    <div>
+      <div class="pic h44"><img src="photos/esp32cam.jpg" alt="ESP32-CAM board with its small camera on an orange ribbon cable"></div>
+      <div class="caption">Real photo. About 27 × 40 mm, smaller than a matchbox.</div>
+    </div>
+    <div>
+      <div class="top"><h3><span class="box"></span>1 · ESP32-CAM</h3><div class="price">495 <small>EGP</small></div></div>
+      <div class="ask"><b>Ask for:</b> “ESP32-CAM <b>AI-Thinker</b> with the <b>OV2640</b> camera”</div>
+      <p class="why">The camera and the WiFi chip on one board: the “eye” of the project.</p>
+      <div class="label">Check at the shop</div>
+      <ul class="checks">
+        <li>“ESP32-CAM” is printed on the board, and the camera is <b>OV2640</b> (the ribbon often says “OV2640”)</li>
+        <li>The thin <b>orange ribbon cable</b> is pushed fully into its black connector and the latch is closed</li>
+                <li class="warn">Many shops sell it as a bundle with part 2. Ask, it's often cheaper</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2. ESP32-CAM-MB -->
+  <div class="item">
+    <div>
+      <div class="pic h44 drawing"><!--SVG:board_anatomy:mb--></div>
+      <div class="caption">Drawing: there is no free photo of this board.<br>Same size as the camera board, which plugs on top.</div>
+    </div>
+    <div>
+      <div class="top"><h3><span class="box"></span>2 · ESP32-CAM-MB</h3><div class="price">75 <small>EGP</small></div></div>
+      <div class="ask"><b>Ask for:</b> “<b>ESP32-CAM-MB</b>, the USB programmer board for the ESP32-CAM”</div>
+      <p class="why">Gives the camera board a USB port, so one cable powers it and uploads the code.</p>
+      <div class="label">How to recognise it</div>
+      <ul class="checks">
+        <li>Two rows of <b>black socket strips</b> (female headers) that the ESP32-CAM pins push into</li>
+        <li>A USB port on one end, a <b>CH340</b> chip, and two small buttons (<b>IO0</b> and <b>RST</b>)</li>
+        <li>Ask the shop to <b>stack the two boards</b> to show they fit (camera facing up)</li>
+        <li class="warn">Look at its USB port: micro-USB or USB-C? Buy the cable in part 3 to match</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. Cable -->
+  <div class="item">
+    <div>
+      <div class="twin">
+        <figure><div class="pic h32"><img src="photos/micro_usb.jpg" alt="Micro-USB plug"></div><figcaption><b>Micro-USB</b><br>most MB boards</figcaption></figure>
+        <figure><div class="pic h32"><img src="photos/usb_c.jpg" alt="USB-C plug"></div><figcaption><b>USB-C</b><br>some newer MB boards</figcaption></figure>
+      </div>
+      <div class="caption">Real photos. Micro-USB is flat with slanted sides, and it only fits one way up.</div>
+    </div>
+    <div>
+      <div class="top"><h3><span class="box"></span>3 · USB data cable, about 1 m</h3><div class="price">≈ 70 <small>EGP est.</small></div></div>
+      <div class="ask"><b>Ask for:</b> “a USB <b>data</b> cable, not charge-only”. The plug must match the MB board (part 2)</div>
+      <p class="why">It connects the MB board to your laptop for power and for uploading the camera code.</p>
+      <div class="label">Check at the shop</div>
+      <ul class="checks">
+        <li>Ask them to test it on a phone by <b>moving a file</b>, not just charging. Charge-only cables can't upload code</li>
+        <li>The other end must fit your laptop (usually a normal USB-A port)</li>
+        <li>About 1 m long. Very long, thin cables can make the camera reset</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ PAGE 2 ============================ -->
+<div class="page2 rec">
+  <div class="sec" style="margin-top:0"><span class="tag">Recommended</span><h2>Demo-day insurance</h2><span class="note">≈ 795 EGP more</span></div>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="mini">
+      <div class="pic h32"><img src="photos/esp32cam.jpg" alt="ESP32-CAM board"></div>
+      <div class="top"><h3><span class="box"></span>Spare ESP32-CAM</h3><div class="price">495</div></div>
+      <p>Same as part 1. Cheap copies sometimes arrive broken, and a spare saves demo day. No second MB needed.</p>
+    </div>
+    <div class="mini">
+      <div class="pic h32"><img src="photos/tripod.jpg" alt="Mini tripod with a ball head"></div>
+      <div class="top"><h3><span class="box"></span>Mini tripod</h3><div class="price">≈ 150</div></div>
+      <p>With a <b>¼" screw</b> on top and a <b>ball head</b> (a joint that tilts), like this one. Holds the camera steady at the right angle.</p>
+    </div>
+    <div class="mini">
+      <div class="pic h32"><img src="photos/powerbank.jpg" alt="Power bank with a USB cable plugged in"></div>
+      <div class="top"><h3><span class="box"></span>Power bank</h3><div class="price">≈ 150</div></div>
+      <p>Or a <b>5 V / 2 A</b> phone charger. Powers the camera in class without a laptop or socket. <b>Skip if you have one.</b></p>
+    </div>
+  </div>
+</div>
+
+<div class="case">
+  <div class="sec"><span class="tag">Only if you 3D-print the case</span><h2>Hardware shop</h2><span class="note">A few EGP</span></div>
+  <div class="grid2">
+    <div class="mini" style="display:grid; grid-template-columns: 26mm 1fr; gap: 4mm; align-items:start;">
+      <div class="pic h32 contain" style="background:#d9d9d6"><img src="photos/hex_nut.jpg" alt="Hex nut"></div>
+      <div>
+        <div class="top"><h3><span class="box"></span>¼"-20 hex nut</h3><div class="price">1 pc</div></div>
+        <p>Ask for “<b>quarter-inch, 20 thread</b>”, the <b>camera-tripod</b> size (about 11 mm across). It's glued into the back of the case so the tripod screws in. Test it on the tripod's screw at the shop.</p>
+      </div>
+    </div>
+    <div class="mini" style="display:grid; grid-template-columns: 26mm 1fr; gap: 4mm; align-items:start;">
+      <div class="pic h32"><img src="photos/glue.jpg" alt="Small tube of super glue" style="object-position: 72% 50%"></div>
+      <div>
+        <div class="top"><h3><span class="box"></span>Super glue</h3><div class="price">1 tube</div></div>
+        <p>A small tube of instant glue (cyanoacrylate). It holds the nut in its pocket, and the cover if it's loose. Keep it away from the boards.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="no">
+  <div class="sec"><span class="tag">Don't buy</span><h2>The shop may suggest these. You don't need them</h2></div>
+  <ul class="nolist">
+    <li>Breadboard</li>
+    <li>Jumper wires</li>
+    <li>Resistors</li>
+    <li>Soldering iron</li>
+    <li>Arduino Uno</li>
+    <li>FTDI adapter (the MB replaces it)</li>
+    <li>microSD card</li>
+    <li>External antenna</li>
+    <li>Raspberry Pi / plain ESP32 DevKit</li>
+  </ul>
+</div>
+
+<div class="sec"><span class="tag" style="background:var(--ink);color:#fff">Total</span><h2>Budget</h2></div>
+<table class="sum">
+  <tr><td>Must buy: ESP32-CAM + ESP32-CAM-MB + data cable</td><td class="n">≈ 640 EGP</td></tr>
+  <tr><td>Recommended: spare ESP32-CAM + mini tripod + power bank</td><td class="n">+ ≈ 795 EGP</td></tr>
+  <tr><td>Case extras: ¼"-20 nut + super glue</td><td class="n">a few EGP</td></tr>
+  <tr class="t"><td>Everything</td><td class="n">≈ 1,435 EGP</td></tr>
+</table>
+<p style="margin:2mm 0 0; color:var(--muted); font-size:8.3pt">Prices seen online in Nov 2026 (e.g. Makers Electronics: ESP32-CAM 495, MB 75). Items marked “est.” are typical market prices. Downtown Cairo electronics shops (e.g. around Bab El-Louk) usually stock all three must-buy parts.</p>
+
+<div class="credits">
+  <b>Photo credits:</b>
+  ESP32-CAM: “esp32-cam-closeup” by marciot.freeshell.org (Flickr), CC BY 2.0 ·
+  Micro-USB plug: Andrej A Antonov (Wikimedia Commons), CC BY-SA 3.0, cropped ·
+  USB-C plug: Chenspec (Wikimedia Commons), CC BY-SA 4.0 ·
+  Mini tripod: Piotr Brichacek (Briho) (Wikimedia Commons), public domain ·
+  Power bank: Logant547 (Wikimedia Commons), CC BY 4.0 ·
+  Hex nut: MH (Wikimedia Commons), public domain, cropped ·
+  Super glue: “Super glue.jpg” (Wikimedia Commons), CC BY-SA 3.0 ·
+  ESP32-CAM-MB drawing: from the SmartEye report.
+</div>
+
+</body>
+</html>

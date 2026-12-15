@@ -1,0 +1,58 @@
+<svg viewBox="0 0 920 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sensor fusion: WiFi motion sensing combined with camera person detection">
+  <defs>
+    <marker id="fu-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <!-- sensor 1 -->
+  <rect x="10" y="20" width="210" height="100" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <g transform="translate(28,44)">
+    <rect width="34" height="52" rx="5" fill="#1e293b"/><rect x="6" y="6" width="22" height="24" rx="2" fill="#cbd5e1"/>
+  </g>
+  <text x="76" y="56" font-size="14" font-weight="800" fill="#065f46">WiFi Radar</text>
+  <text x="76" y="76" font-size="11.5" fill="#475569">ESP32 + ESPectre (CSI)</text>
+  <text x="76" y="96" font-size="11.5" fill="#475569">"did something move?"</text>
+  <!-- sensor 2 -->
+  <rect x="10" y="150" width="210" height="100" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <g transform="translate(28,172)">
+    <rect width="34" height="52" rx="5" fill="#1e293b"/><circle cx="17" cy="20" r="10" fill="#0b1220" stroke="#64748b" stroke-width="2"/>
+  </g>
+  <text x="76" y="186" font-size="14" font-weight="800" fill="#1e3a8a">SmartEye camera</text>
+  <text x="76" y="206" font-size="11.5" fill="#475569">ESP32-CAM + YOLO</text>
+  <text x="76" y="226" font-size="11.5" fill="#475569">"is it a person?"</text>
+
+  <g stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#fu-arrow)">
+    <path d="M222 70 C270 70, 270 135, 300 135"/><path d="M222 200 C270 200, 270 135, 300 135"/>
+  </g>
+
+  <!-- fusion matrix -->
+  <text x="610" y="22" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">DSS fusion rule table</text>
+  <g font-size="12" font-weight="800" fill="#475569">
+    <text x="455" y="50" text-anchor="middle">Camera: person</text>
+    <text x="725" y="50" text-anchor="middle">Camera: no person</text>
+    <text x="318" y="105" fill="#065f46">WiFi:</text><text x="318" y="121" fill="#065f46">motion</text>
+    <text x="318" y="205" fill="#065f46">WiFi:</text><text x="318" y="221" fill="#065f46">quiet</text>
+  </g>
+  <g>
+    <rect x="320" y="62" width="0" height="0"/>
+    <rect x="378" y="62" width="262" height="90" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+    <text x="394" y="92" font-size="13" font-weight="800" fill="#b91c1c">ALERT · confirmed intruder</text>
+    <text x="394" y="114" font-size="11.5" fill="#475569">two independent sensors agree</text>
+    <text x="394" y="132" font-size="11.5" fill="#475569">→ notify + flash immediately</text>
+
+    <rect x="650" y="62" width="262" height="90" rx="10" fill="#fffbeb" stroke="#fcd34d"/>
+    <text x="666" y="92" font-size="13" font-weight="800" fill="#b45309">CHECK · movement off-camera</text>
+    <text x="666" y="114" font-size="11.5" fill="#475569">someone outside the view, a pet,</text>
+    <text x="666" y="132" font-size="11.5" fill="#475569">a fan or curtain → log, don't alarm</text>
+
+    <rect x="378" y="162" width="262" height="90" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="394" y="192" font-size="13" font-weight="800" fill="#1d4ed8">VERIFY · still person or poster</text>
+    <text x="394" y="214" font-size="11.5" fill="#475569">someone sitting still, or a photo</text>
+    <text x="394" y="232" font-size="11.5" fill="#475569">fooling the camera → ask the human</text>
+
+    <rect x="650" y="162" width="262" height="90" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="666" y="192" font-size="13" font-weight="800" fill="#15803d">OK · room really empty</text>
+    <text x="666" y="214" font-size="11.5" fill="#475569">both sensors agree nothing is there</text>
+    <text x="666" y="232" font-size="11.5" fill="#475569">→ safe to switch lights/AC off</text>
+  </g>
+</svg>

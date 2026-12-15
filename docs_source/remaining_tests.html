@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartEye Remaining Tests</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+<style>
+  table.sheet { font-size: 8pt; } table.sheet tr { break-inside: avoid; } h2.sec { margin-top: 12px; }
+  table.sheet td { padding: 3px 5px; line-height: 1.3; } table.sheet td:nth-child(2) { width: 22mm; } table.sheet td:nth-child(3) { width: 52mm; }
+  .pfbox { display: inline-block; width: 11px; height: 11px; border: 1.3px solid #64748b; border-radius: 2px; vertical-align: -2px; margin: 0 2px 0 6px; }
+  .blank { display: inline-block; min-width: 18mm; border-bottom: 1px solid #94a3b8; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 10px; }
+  .head h1 { font-size: 24pt; letter-spacing: -.02em; }
+  .head .meta { font-size: 8.5pt; color: var(--muted); text-align: right; }
+</style>
+</head>
+<body>
+<section>
+  <div class="head">
+    <div><div class="kicker" style="font:700 8pt Inter;letter-spacing:.16em;color:var(--blue);text-transform:uppercase">SmartEye · test checklist</div>
+    <h1>Remaining tests</h1></div>
+    <div class="meta">Status on 1 Dec 2026<br>Tester: <span class="blank" style="min-width:35mm"></span> · Date: <span class="blank"></span></div>
+  </div>
+  <p class="lead">Everything below has <b>not been verified yet</b>. Print this, tick <b>P</b> (pass) or <b>F</b> (fail) and write what you saw. Do sections A → G in order; A–C need the real ESP32-CAM, D needs the demo room, E needs a Windows PC.</p>
+
+  <div class="status">
+    <div class="card"><h4><span class="badge b-green">Already verified</span></h4><ul class="mini">
+      <li>DSS rules: 5/5 automatic tests · training tools: 5/5</li>
+      <li>Full app with webcam and with the phone simulator</li>
+      <li>ESP32-CAM flashed, live video in the browser (1 Dec)</li>
+      <li>First real-camera run (1 Dec, ≈ 11 FPS via <code>smarteye.local</code>): R2 WARNING→ALERT and R1 intruder fired. A dark backpack on the floor was <b>missed</b> (see D)</li>
+      <li>Training pipeline on sample pictures (GPU + CPU); fresh Linux install</li>
+    </ul></div>
+    <div class="card"><h4><span class="badge b-amber">Covered by this sheet</span></h4><ul class="mini">
+      <li>A · Real camera with SmartEye (7) · B · Rules on the real camera (9)</li>
+      <li>C · Robustness on the hotspot (6) · D · Training a real room (8)</li>
+      <li>E · Windows (9) · F · Linux extras (4) · G · Demo readiness (7)</li>
+      <li><b>50 tests</b>, ≈ 3–4 h. A–C replace the unfilled phone-camera sheet</li>
+    </ul></div>
+  </div>
+
+  <h2 class="sec"><span class="n">A</span>ESP32-CAM with SmartEye <span class="small muted" style="font-weight:500">≈ 20 min · laptop + camera on the phone hotspot</span></h2>
+  <table class="sheet">
+    <tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>A1</td><td>Boot to video</td><td>Power the camera (USB charger), start a stopwatch, open <code>http://smarteye.local/</code></td><td>Live video in &lt; 60 s</td><td class="res">___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>A2</td><td>mDNS name</td><td>Start SmartEye with the default <code>CAMERA_SOURCE</code> (<code>smarteye.local</code>)</td><td>Video appears; if not, the IP works instead</td><td class="res">name / IP</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>A3</td><td>Frame rate</td><td>Read FPS at the bottom of the dashboard after 30 s</td><td>≥ 5 FPS (≈ 10 expected)</td><td class="res">___ FPS</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>A4</td><td>Orientation &amp; quality</td><td>Look at the picture in room light</td><td>Right way up, not mirrored, readable</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>A5</td><td>Flash by key</td><td>Press <span class="kbd">f</span>, wait 2 s, press <span class="kbd">f</span></td><td>White LED on, then off</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>A6</td><td>Person range</td><td>Person stands at 1, 2, 3, 4 m; note confidence</td><td>≥ 50% up to 3 m</td><td class="res">__ / __ / __ / __ %</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>A7</td><td>Backpack range</td><td>Backpack on a chair at 1, 2, 3 m</td><td>“backpack” ≥ 40% at the demo distance</td><td class="res">__ / __ / __ %</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+
+  <h2 class="sec"><span class="n">B</span>The 5 rules through the real camera <span class="small muted" style="font-weight:500">≈ 25 min</span></h2>
+  <table class="sheet">
+    <tr><th>ID</th><th>Rule</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>B1</td><td>R5 Normal</td><td>Sit in view, no bag</td><td>OK · NORMAL, people 1, risk 0</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B2</td><td>R2 warning</td><td>Leave the backpack, step out of view</td><td>WARNING at ≈ 10 s + Telegram photo</td><td class="res">at ___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B3</td><td>R2 alert</td><td>Keep waiting</td><td>ALERT at ≈ 20 s, beep, <b>camera flash blinks 3×</b>, 2nd Telegram, risk 30</td><td class="res">at ___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B4</td><td>Owner returns</td><td>Walk back next to the bag</td><td>Back to NORMAL within ≈ 2 s</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B5</td><td>Cool-down</td><td>Step out again at once for 25 s</td><td>Shown on screen, <b>no</b> new Telegram</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B6</td><td>R1 Intruder</td><td>Bag away, out of view, press <span class="kbd">a</span>, walk in</td><td>ALERT within ≈ 2 s, risk 60, beep, flash, Telegram</td><td class="res">at ___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B7</td><td>Disarm</td><td>Press <span class="kbd">a</span> while in view</td><td>NORMAL, no further intruder alerts</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B8</td><td>R3 Over capacity</td><td>4 people in view 3 s (alone: <code>ROOM_CAPACITY = 0</code>, restart, then set back to 3)</td><td>WARNING · OVER CAPACITY + Telegram</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>B9</td><td>R4 Room empty</td><td>Nobody, no bag, 15 s</td><td>INFO · ROOM EMPTY, <b>no</b> Telegram</td><td class="res">at ___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2 class="sec"><span class="n">C</span>Robustness on the phone hotspot <span class="small muted" style="font-weight:500">≈ 30 min</span></h2>
+  <table class="sheet">
+    <tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>C1</td><td>Telegram over hotspot</td><td>Laptop on the hotspot (with mobile data), press <span class="kbd">t</span></td><td>Message arrives &lt; 10 s</td><td class="res">___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>C2</td><td>Camera power cut</td><td>Unplug the camera 10 s, plug back in</td><td>“Waiting for camera…”, no crash; video back by itself</td><td class="res">back after ___ s</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>C3</td><td>Hotspot restart</td><td>Turn the hotspot off 20 s, then on</td><td>Camera reconnects (red LED on); SmartEye recovers. If the IP changed, note it</td><td class="res">IP same? Y / N</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>C4</td><td>WiFi distance</td><td>Phone 1 m, 5 m, 10 m from the camera</td><td>≥ 5 FPS at the planned distance</td><td class="res">__ / __ / __ FPS</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>C5</td><td>Dark room</td><td>Lights off; then press <span class="kbd">f</span> (flash on)</td><td>Note confidence with and without flash</td><td class="res">__ % / __ %</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>C6</td><td>30-minute run</td><td>Leave it running; note FPS, camera temperature (touch), laptop battery</td><td>No freeze, FPS stable, camera warm but OK</td><td class="res">FPS __→__ · bat __→__%</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+
+  <h2 class="sec"><span class="n">D</span>Teaching SmartEye the demo room <span class="small muted" style="font-weight:500">≈ 45 min · new feature</span></h2>
+  <p class="small">Do this in the real demo room with the camera in its final position. Before training, write down the results of D1, then repeat them after training in D7.</p>
+  <table class="sheet">
+    <tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>D1</td><td>Baseline</td><td>Normal model: person at the desk, backpack at the desk, empty room 1 min. Note confidences and any ghost boxes</td><td>(reference numbers)</td><td class="res">person __% · bag __% · ghosts __</td><td class="pf">—</td></tr>
+    <tr><td>D2</td><td>Collect</td><td>Menu 3 → room name → collect 150 pictures (move, bags, empty, light on/off)</td><td>150 pictures saved, window shows the count</td><td class="res">___ pictures</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>D3</td><td>Key <span class="kbd">c</span></td><td>In SmartEye press <span class="kbd">c</span> 3 times</td><td>3 pictures added to <code>environments/&lt;room&gt;/images</code></td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>D4</td><td>Auto-label</td><td>Continue the wizard</td><td>“Boxes found: N person, N backpack…”</td><td class="res">__ person · __ bags</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>D5</td><td>Review keys</td><td>Try SPACE, <span class="kbd">b</span>, <span class="kbd">d</span>, <span class="kbd">x</span>, <span class="kbd">q</span>; delete wrong pictures</td><td>All keys work; deleted pictures are gone</td><td class="res">deleted ___</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>D6</td><td>Train + use</td><td>Train (40 epochs), answer Y to “use”. Note the time and the final mAP50</td><td>GPU &lt; 10 min; <code>CUSTOM_MODEL</code> set in config.py</td><td class="res">___ min · mAP50 ___</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>D7</td><td>Better than before?</td><td>Restart SmartEye (prints the room model). Repeat D1</td><td>Equal or higher confidence, fewer ghosts, FPS ≥ before</td><td class="res">person __% · bag __% · ghosts __ · FPS __</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>D8</td><td>Rules still work</td><td>Repeat B2, B6 with the room model; then menu 5 (reset)</td><td>Same behaviour; reset returns to yolo26l</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+  <div class="callout warn"><div class="ttl">If D7 fails</div><p>Keep the normal model for the demo (menu 5). The training feature is still worth showing; the review step and more varied pictures (empty room, different light) usually fix it.</p></div>
+</section>
+
+<section>
+  <h2 class="sec"><span class="n">E</span>Windows PC <span class="small muted" style="font-weight:500">≈ 45 min · a teammate's laptop, ideally one without Python</span></h2>
+  <table class="sheet">
+    <tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>E1</td><td>Unzip</td><td>Unzip <code>SmartEye.zip</code> to the Desktop (path with a space)</td><td>Folders laptop, docs, firmware…</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E2</td><td>No Python</td><td>Double-click <code>setup_windows.bat</code> on a PC without Python</td><td>Offers winget install; after reopening, continues</td><td class="res">Win 10 / 11</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E3</td><td>Full setup</td><td>Run the setup, answer Y</td><td>Summary 0 problems; note GPU / CPU and minutes</td><td class="res">___ min · GPU / CPU</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E4</td><td>Menu</td><td>Double-click <code>start_windows.bat</code></td><td>Menu appears</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E5</td><td>Webcam</td><td>Option 2; try every key</td><td>Window, boxes, keys work, <b>beep</b> on ALERT (arm + walk in)</td><td class="res">FPS ___</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E6</td><td>ESP32-CAM on Windows</td><td>Laptop on the hotspot; option 1 with <code>smarteye.local</code>, then with the IP</td><td>Video works (note if only the IP works)</td><td class="res">name works? Y / N</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E7</td><td>Tests &amp; charts</td><td>Options 9 and 7</td><td>10 tests pass; <code>session_summary.png</code> created</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E8</td><td>Training on Windows</td><td><code>train_new_environment.py train --epochs 2</code> on a few collected pictures</td><td>model.pt created, no worker/multiprocessing error</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>E9</td><td>Flashing from Windows (optional)</td><td>Arduino IDE, CH340 driver, COM port, upload</td><td>Upload succeeds</td><td class="res">COM__</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+
+  <h2 class="sec"><span class="n">F</span>Linux extras <span class="small muted" style="font-weight:500">≈ 20 min</span></h2>
+  <table class="sheet">
+    <tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>F1</td><td>Fresh GPU install</td><td>Unzip to a new folder, <code>./setup_linux.sh</code> (no <code>--cpu</code>)</td><td>CUDA PyTorch chosen automatically, 0 problems</td><td class="res">cu___</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>F2</td><td>Menu</td><td><code>./start_linux.sh</code>, options 1–10 once each</td><td>Each starts and returns to the menu</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>F3</td><td>Other distro / Python</td><td>If available: Ubuntu 22.04/24.04 with its own Python 3.10/3.12</td><td>Setup handles <code>python3-venv</code></td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>F4</td><td>Docs rebuild</td><td><code>python docs_source/build_docs.py</code></td><td>3 PDFs rewritten in <code>docs/</code></td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+
+  <h2 class="sec"><span class="n">G</span>Demo readiness <span class="small muted" style="font-weight:500">the last week</span></h2>
+  <table class="sheet">
+    <tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected</th><th>Measured</th><th>Result</th></tr>
+    <tr><td>G1</td><td>Showroom sheet</td><td>Do <code>testing/Showroom_Test_Plan.pdf</code> sections 0–8 in the real room</td><td>All P, or fixed via its section 7</td><td class="res">__ / 48 P</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>G2</td><td>Audience zone</td><td>Friends sit where the audience will sit</td><td>Not counted (set <code>DETECTION_ZONE</code> if needed)</td><td class="res">zone ______</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>G3</td><td>Cold start</td><td>Laptop off → menu → SmartEye on the camera</td><td>&lt; 3 min</td><td class="res">___ min</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>G4</td><td>5-minute script</td><td>Rehearse the demo (report ch. 13) 3 times with a stopwatch</td><td>≤ 5 min, every scene works</td><td class="res">__ / __ / __ min</td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>G5</td><td>Plan B</td><td>Pretend the camera died: menu option 2 (webcam)</td><td>Running again &lt; 1 min</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>G6</td><td>Backup video</td><td>Record one perfect run (screen + phone)</td><td>Video saved in two places</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+    <tr><td>G7</td><td>Case fit (optional)</td><td>Print <code>enclosure/stl/fit_test_plate.stl</code>, check lens, flash, USB holes</td><td>Board fits; holes line up</td><td class="res"></td><td class="pf">P<span class="pfbox"></span> F<span class="pfbox"></span></td></tr>
+  </table>
+</section>
+</body>
+</html>

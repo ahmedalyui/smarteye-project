@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartEye Usage Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+
+<section class="simple-cover">
+  <div class="kicker">SmartEye · Usage guide</div>
+  <h1>Smart<span>Eye</span> in 10 minutes</h1>
+  <div class="sub">Install it, start it, point the camera at a room, and let it tell you what is going on. No programming needed.</div>
+  <div class="art"><!--SVG:architecture--></div>
+  <div class="toc2">
+    <div><b>1</b>Install (once)</div>
+    <div><b>2</b>Start SmartEye</div>
+    <div><b>3</b>Read the screen</div>
+    <div><b>4</b>Connect the ESP32-CAM</div>
+    <div><b>5</b>Phone alerts (Telegram)</div>
+    <div><b>6</b>Teach it a new room</div>
+    <div><b>7</b>Change the settings</div>
+    <div><b>8</b>If something goes wrong</div>
+  </div>
+  <div class="foot"><span>Works on Windows 10/11 and Linux (Ubuntu)</span><span>December 2026</span></div>
+</section>
+
+<section>
+  <h2 class="sec"><span class="n">1</span>Install (once, about 15 minutes)</h2>
+  <p>Unzip <code>SmartEye.zip</code> anywhere, for example on the Desktop. Then:</p>
+  <table>
+    <tr><th style="width:50%"><span class="os win">Windows</span></th><th><span class="os lin">Linux</span></th></tr>
+    <tr><td>Double-click <b><code>setup_windows.bat</code></b>.<br>
+      No Python yet? It offers to install Python 3.12 for you. Afterwards close the window and double-click the file again.</td>
+      <td>Open a terminal in the folder and run:
+      <pre>./setup_linux.sh</pre>
+      It may ask for your password to install Python packages with <code>apt</code>.</td></tr>
+  </table>
+  <p>The setup checks 7 things and installs whatever is missing: Python, a private Python folder (<code>laptop/.venv</code>), PyTorch (graphics-card version if you have an NVIDIA card, otherwise the CPU version), the other libraries, the AI models, then it runs the self-tests. Answer <b>Y</b> when it asks. It ends with a summary:</p>
+  <pre>SUMMARY: 12 OK, 0 warnings, 0 problems
+SmartEye is ready. Start it with  start_windows.bat  or  ./start_linux.sh</pre>
+  <div class="callout tip"><div class="ttl">Run it again any time</div><p>The setup is safe to repeat. If something stops working, or you copied the folder to another computer, run it again: it only fixes what is broken. <code>[INFO]</code> lines are not problems.</p></div>
+  <div class="callout info"><div class="ttl">Needs internet the first time</div><p>Downloads: about 200&nbsp;MB without an NVIDIA card, about 3&nbsp;GB with one. After that SmartEye works offline (only Telegram needs internet).</p></div>
+
+  <h2 class="sec"><span class="n">2</span>Start SmartEye</h2>
+  <p>Double-click <b><code>start_windows.bat</code></b> (Windows) or run <b><code>./start_linux.sh</code></b> (Linux). A menu appears:</p>
+  <pre> 1) Start SmartEye (camera from config.py)
+ 2) Start SmartEye with the laptop webcam
+ 3) Teach SmartEye a new room (training wizard)
+ 4) Show trained rooms / which model is used
+ 5) Go back to the normal YOLO model
+ 6) Phone as a fake ESP32-CAM
+ 7) Charts of the last session
+ 8) Telegram: find my chat id
+ 9) Run the self-tests
+10) Check / repair the installation</pre>
+  <p><b>First time?</b> Choose <b>2</b> (webcam). A window opens with the video on the left and the decision panel on the right. Click the window, then use these keys:</p>
+  <table class="compact">
+    <tr><th>Key</th><th>What it does</th><th>Key</th><th>What it does</th></tr>
+    <tr><td><span class="kbd">a</span></td><td>Arm / disarm (after-hours mode: any person = intruder)</td><td><span class="kbd">c</span></td><td>Save a training picture of this room (section 6)</td></tr>
+    <tr><td><span class="kbd">s</span></td><td>Save a snapshot of the screen</td><td><span class="kbd">t</span></td><td>Send a Telegram test message</td></tr>
+    <tr><td><span class="kbd">f</span></td><td>Camera flash LED on / off (ESP32-CAM only)</td><td><span class="kbd">q</span></td><td>Quit</td></tr>
+  </table>
+</section>
+
+<section class="newpage">
+  <h2 class="sec"><span class="n">3</span>Read the screen</h2>
+  <div class="two-col">
+    <div><img class="shot" src="../report_source/figures/dashboard_unattended.png" alt="SmartEye window showing an unattended backpack alert"></div>
+    <div>
+      <ul>
+        <li><b>Boxes on the video:</b> blue = person, orange = belonging (backpack, handbag, suitcase, laptop, phone), grey = anything else.</li>
+        <li><b>PEOPLE / BELONGINGS:</b> what is in the picture right now.</li>
+        <li><b>RISK SCORE 0–100:</b> LOW (green) below 30, MEDIUM 30–59, HIGH (red) 60+.</li>
+        <li><b>DECISIONS:</b> what SmartEye thinks, what you should do (→) and <i>why</i> (“because …”).</li>
+        <li>A <b>red flashing frame</b> means an ALERT.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>The 5 situations SmartEye recognises</h3>
+  <table>
+    <tr><th>Level</th><th>Situation</th><th>When</th><th>What happens</th></tr>
+    <tr><td><span class="badge b-red">ALERT</span></td><td><b>Intruder</b></td><td>System armed (<span class="kbd">a</span>) and a person is seen for 1.5 s</td><td>Beep, flash blinks, Telegram photo</td></tr>
+    <tr><td><span class="badge b-amber">WARNING → ALERT</span></td><td><b>Unattended item</b></td><td>A bag with nobody around for 10 s (ALERT at 20 s)</td><td>Telegram photo; at 20 s also beep + flash</td></tr>
+    <tr><td><span class="badge b-amber">WARNING</span></td><td><b>Over capacity</b></td><td>More than 3 people for 3 s</td><td>Telegram photo</td></tr>
+    <tr><td><span class="badge b-blue">INFO</span></td><td><b>Room empty</b></td><td>Nobody for 15 s</td><td>Advice on screen: switch off lights/AC</td></tr>
+    <tr><td><span class="badge b-green">OK</span></td><td><b>Normal</b></td><td>None of the above</td><td>Nothing</td></tr>
+  </table>
+  <p>The same alert is not repeated for 30 s, so your phone isn't flooded. Every alert is saved in <code>laptop/logs/</code> (a CSV list plus a snapshot). Menu option <b>7</b> turns the logs into charts.</p>
+
+  <h2 class="sec"><span class="n">4</span>Connect the ESP32-CAM</h2>
+  <ol>
+    <li>Turn on your <b>phone hotspot</b>. It must be <b>2.4 GHz</b>, named <code>SmartEye</code> with password <code>12345678</code> (or change both in <code>firmware/SmartEye_CAM/SmartEye_CAM.ino</code> and flash again).</li>
+    <li>Connect the <b>laptop</b> to the same hotspot.</li>
+    <li>Plug the ESP32-CAM (on its MB board) into a USB charger or the laptop. Wait about 10 s.</li>
+    <li>Open <code>http://smarteye.local/</code> in a browser. You should see live video. If not, read the camera's IP address on the phone's hotspot page (connected devices) or in the Arduino Serial Monitor, and use <code>http://&lt;IP&gt;/</code>.</li>
+    <li>Start SmartEye with menu option <b>1</b>. It uses <code>CAMERA_SOURCE</code> from <code>laptop/config.py</code>, which is <code>"http://smarteye.local/capture"</code>. If the name doesn't work on your computer, write the IP instead, e.g. <code>"http://10.214.168.49/capture"</code>.</li>
+  </ol>
+  <div class="callout warn"><div class="ttl">The address can change</div><p>The hotspot may give the camera a new IP after a restart. <code>smarteye.local</code> avoids that, but some Windows PCs and some phones don't support <code>.local</code> names. Then check the IP again.</p></div>
+</section>
+
+<section class="newpage">
+  <h2 class="sec"><span class="n">5</span>Phone alerts (Telegram, optional)</h2>
+  <ol>
+    <li>In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, answer the two questions and copy the <b>token</b>.</li>
+    <li>Open your new bot and send it “hi”.</li>
+    <li>Menu option <b>8</b>, paste the token. It prints your <b>chat id</b>.</li>
+    <li>Put both in <code>laptop/config.py</code>: <code>TELEGRAM_TOKEN = "…"</code> and <code>TELEGRAM_CHAT_ID = "…"</code>.</li>
+    <li>Start SmartEye and press <span class="kbd">t</span>. A test message should arrive within 10 s.</li>
+  </ol>
+  <div class="callout danger"><div class="ttl">Keep the token private</div><p>Anyone with the token can send messages as your bot. Don't put it in slides or screenshots. The zip file you received has it removed.</p></div>
+
+  <h2 class="sec"><span class="n">6</span>Teach SmartEye a new room</h2>
+  <p>YOLO already knows people and bags, but a new room can confuse it: dark corners, a strange angle, posters of people. A few minutes of extra training on pictures of <i>that</i> room makes it more reliable there.</p>
+  <ol>
+    <li>Put the camera <b>exactly where it will stand</b> on the day.</li>
+    <li>Menu option <b>3</b> (training wizard). Type a name for the room, e.g. <code>lab_b</code>.</li>
+    <li><b>Collect:</b> a picture is saved every 2 s (150 pictures ≈ 5 min). Meanwhile walk around, sit, stand, put bags in different places, take them away, leave the room empty, switch the light on and off. Keys: <span class="kbd">SPACE</span> save now, <span class="kbd">p</span> pause, <span class="kbd">q</span> stop.</li>
+    <li><b>Label:</b> automatic. The big model draws the boxes for you.</li>
+    <li><b>Review</b> (recommended): look through the pictures. <span class="kbd">SPACE</span> next, <span class="kbd">b</span> back, <span class="kbd">d</span> delete a picture with wrong boxes, <span class="kbd">x</span> remove all boxes (“nothing here”), <span class="kbd">q</span> finish.</li>
+    <li><b>Train:</b> about 2–5 min with an NVIDIA card, 10–40 min without. Keep the laptop plugged in.</li>
+    <li>Answer <b>Y</b> to “Use the new model in SmartEye?”. Done: start SmartEye as usual.</li>
+  </ol>
+  <p>Back to the normal model: menu option <b>5</b>. You can also save training pictures while SmartEye runs by pressing <span class="kbd">c</span>. They go to the room named <code>ENVIRONMENT_NAME</code> in <code>config.py</code>.</p>
+  <div class="callout info"><div class="ttl">A completely new kind of object?</div><p>For example a fire extinguisher (YOLO doesn't know it). Label ~100 photos in a free tool such as Roboflow, export in “YOLO” format, then run <code>python train_new_environment.py import FOLDER --name lab_b</code> inside the <code>laptop</code> folder, train, and add the name to <code>BELONGINGS</code> in <code>config.py</code>.</p></div>
+</section>
+
+<section class="newpage">
+  <h2 class="sec"><span class="n">7</span>Change the settings</h2>
+  <p>All settings are in <b><code>laptop/config.py</code></b>. Open it with any text editor (Notepad is fine), change a number, save, and restart SmartEye.</p>
+  <table class="compact">
+    <tr><th>Setting</th><th>Default</th><th>Change it when…</th></tr>
+    <tr><td><code>CAMERA_SOURCE</code></td><td><code>"http://smarteye.local/capture"</code></td><td>the camera has another address. <code>0</code> = laptop webcam</td></tr>
+    <tr><td><code>CONFIDENCE</code></td><td>0.40</td><td>objects are missed (lower, e.g. 0.30) or ghosts appear (higher, e.g. 0.50)</td></tr>
+    <tr><td><code>DETECTION_ZONE</code></td><td>(0, 0, 1, 1)</td><td>people at the edges (the audience) are counted: <code>(0.15, 0.0, 0.85, 1.0)</code></td></tr>
+    <tr><td><code>BELONGINGS</code></td><td>backpack, handbag, …</td><td>you want other objects watched (add <code>"bottle"</code> for easy testing)</td></tr>
+    <tr><td><code>ROOM_CAPACITY</code></td><td>3</td><td>the room holds more people</td></tr>
+    <tr><td><code>UNATTENDED_AFTER_S</code></td><td>10</td><td>bags should be flagged sooner or later</td></tr>
+    <tr><td><code>EMPTY_AFTER_S</code></td><td>15</td><td>“room empty” comes too soon / too late</td></tr>
+    <tr><td><code>ALERT_COOLDOWN_S</code></td><td>30</td><td>too many Telegram messages (raise it)</td></tr>
+    <tr><td><code>IMAGE_SIZE</code></td><td>640</td><td>the video is slow (try 480 or 320)</td></tr>
+    <tr><td><code>UI_SCALE</code></td><td>0 (automatic)</td><td>the window is too big or too small (1, 1.5 or 2)</td></tr>
+  </table>
+
+  <h2 class="sec"><span class="n">8</span>If something goes wrong</h2>
+  <table class="compact">
+    <tr><th>Problem</th><th>Fix</th></tr>
+    <tr><td>“Waiting for camera…”</td><td>Camera powered? Laptop on the same hotspot? Does <code>http://smarteye.local/</code> (or the IP) open in the browser? Use the IP in <code>config.py</code>. To continue without it: menu option 2 (webcam).</td></tr>
+    <tr><td>Setup says <code>[FAIL] PyTorch</code></td><td>Usually the internet dropped during the 3 GB download. Run the setup again. Still failing? <code>python setup_env.py --cpu</code> installs the small CPU version.</td></tr>
+    <tr><td>Setup says <code>libGL</code> (Linux)</td><td><code>sudo apt install -y libgl1 libglib2.0-0</code>, then run the setup again.</td></tr>
+    <tr><td>Video is slow (FPS below 5)</td><td>Plug in the charger, close other programs, set <code>IMAGE_SIZE = 480</code>.</td></tr>
+    <tr><td>Bag not detected</td><td>More light, camera closer (≤ 2 m), <code>CONFIDENCE = 0.30</code>, or teach it the room (section 6).</td></tr>
+    <tr><td>Audience counted as people</td><td>Set <code>DETECTION_ZONE</code> (section 7) or turn the camera away from them.</td></tr>
+    <tr><td>No Telegram message</td><td>Is there internet on the hotspot? Press <span class="kbd">t</span> and read the message in the black window.</td></tr>
+    <tr><td>New model is worse than before</td><td>Menu option 5 (back to normal), then collect more varied pictures and delete bad ones in the review step.</td></tr>
+    <tr><td>Windows: “Windows protected your PC”</td><td>Click “More info” → “Run anyway”. The .bat files only start Python.</td></tr>
+  </table>
+  <div class="callout tip"><div class="ttl">Want to know how it works inside?</div><p>Read <b>SmartEye_Technical_Report_for_the_Team.pdf</b> in the same folder.</p></div>
+</section>
+</body>
+</html>

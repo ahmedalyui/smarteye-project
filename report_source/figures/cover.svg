@@ -1,0 +1,94 @@
+<svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ESP32-CAM sending video over WiFi to a laptop that detects a person and a backpack">
+  <defs>
+    <linearGradient id="cv-pcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <radialGradient id="cv-lens" cx="0.38" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#7dd3fc"/><stop offset="0.3" stop-color="#1d4ed8"/><stop offset="0.75" stop-color="#0b1220"/><stop offset="1" stop-color="#020617"/>
+    </radialGradient>
+    <linearGradient id="cv-shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="cv-screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+    <filter id="cv-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- faint grid -->
+  <g stroke="#ffffff" stroke-opacity="0.05">
+    <path d="M0 40H800M0 120H800M0 200H800M0 280H800M0 360H800M80 0V440M200 0V440M320 0V440M440 0V440M560 0V440M680 0V440"/>
+  </g>
+
+  <!-- ESP32-CAM board -->
+  <g transform="translate(64,92)">
+    <rect x="0" y="0" width="168" height="250" rx="14" fill="url(#cv-pcb)" stroke="#475569" stroke-width="2"/>
+    <!-- pin rows -->
+    <g fill="#fbbf24">
+      <circle cx="12" cy="70" r="4"/><circle cx="12" cy="92" r="4"/><circle cx="12" cy="114" r="4"/><circle cx="12" cy="136" r="4"/><circle cx="12" cy="158" r="4"/><circle cx="12" cy="180" r="4"/><circle cx="12" cy="202" r="4"/><circle cx="12" cy="224" r="4"/>
+      <circle cx="156" cy="70" r="4"/><circle cx="156" cy="92" r="4"/><circle cx="156" cy="114" r="4"/><circle cx="156" cy="136" r="4"/><circle cx="156" cy="158" r="4"/><circle cx="156" cy="180" r="4"/><circle cx="156" cy="202" r="4"/><circle cx="156" cy="224" r="4"/>
+    </g>
+    <!-- module shield + antenna -->
+    <rect x="26" y="14" width="116" height="160" rx="6" fill="url(#cv-shield)"/>
+    <path d="M36 26h14v10h14v-10h14v10h14v-10h14v10h14" fill="none" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+    <text x="84" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">ESP32-S</text>
+    <!-- camera -->
+    <rect x="44" y="56" width="80" height="80" rx="10" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+    <circle cx="84" cy="96" r="31" fill="url(#cv-lens)" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="75" cy="86" r="7" fill="#ffffff" opacity="0.6"/>
+    <circle cx="94" cy="106" r="3" fill="#ffffff" opacity="0.35"/>
+    <!-- flash LED -->
+    <rect x="62" y="196" width="22" height="16" rx="3" fill="#fef3c7" filter="url(#cv-glow)"/>
+    <rect x="98" y="198" width="26" height="12" rx="2" fill="#334155"/>
+  </g>
+
+  <!-- WiFi arcs -->
+  <g fill="none" stroke="#2dd4bf" stroke-linecap="round" stroke-width="7" filter="url(#cv-glow)">
+    <path d="M275 199 A30 30 0 0 1 275 241" opacity="1"/>
+    <path d="M296 176 A60 60 0 0 1 296 264" opacity="0.8"/>
+    <path d="M317 153 A90 90 0 0 1 317 287" opacity="0.6"/>
+  </g>
+  <circle cx="252" cy="220" r="8" fill="#2dd4bf"/>
+
+  <!-- laptop -->
+  <g transform="translate(380,74)">
+    <rect x="0" y="0" width="372" height="236" rx="14" fill="#0f172a" stroke="#475569" stroke-width="3"/>
+    <rect x="12" y="12" width="348" height="212" rx="6" fill="url(#cv-screen)"/>
+    <!-- scene -->
+    <rect x="12" y="160" width="232" height="64" fill="#475569" opacity="0.55"/>
+    <!-- person -->
+    <g fill="#94a3b8">
+      <circle cx="86" cy="70" r="18"/>
+      <path d="M58 168 v-58 a28 28 0 0 1 56 0 v58 z"/>
+    </g>
+    <rect x="50" y="40" width="74" height="138" rx="3" fill="none" stroke="#38bdf8" stroke-width="3"/>
+    <rect x="50" y="24" width="88" height="18" rx="3" fill="#38bdf8"/>
+    <text x="56" y="37" font-size="11.5" font-weight="700" fill="#0f172a">person 92%</text>
+    <!-- backpack -->
+    <g fill="#c2410c">
+      <rect x="168" y="138" width="42" height="56" rx="10"/>
+      <rect x="178" y="128" width="22" height="14" rx="6" fill="none" stroke="#c2410c" stroke-width="4"/>
+      <rect x="176" y="164" width="26" height="16" rx="4" fill="#9a3412"/>
+    </g>
+    <rect x="160" y="120" width="58" height="82" rx="3" fill="none" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="160" y="104" width="104" height="18" rx="3" fill="#f59e0b"/>
+    <text x="166" y="117" font-size="11.5" font-weight="700" fill="#0f172a">backpack 87%</text>
+    <!-- dashboard panel -->
+    <rect x="252" y="12" width="108" height="212" fill="#0b1220"/>
+    <text x="262" y="34" font-size="12" font-weight="800" fill="#e2e8f0">SmartEye</text>
+    <text x="262" y="56" font-size="9" fill="#94a3b8">PEOPLE</text>
+    <text x="262" y="80" font-size="22" font-weight="800" fill="#e2e8f0">1</text>
+    <text x="262" y="102" font-size="9" fill="#94a3b8">RISK</text>
+    <rect x="262" y="108" width="88" height="8" rx="4" fill="#1e293b"/>
+    <rect x="262" y="108" width="34" height="8" rx="4" fill="#fbbf24"/>
+    <rect x="262" y="128" width="40" height="14" rx="3" fill="#22c55e"/>
+    <text x="266" y="139" font-size="9" font-weight="800" fill="#0f172a">OK</text>
+    <rect x="262" y="150" width="88" height="5" rx="2.5" fill="#334155"/>
+    <rect x="262" y="160" width="70" height="5" rx="2.5" fill="#334155"/>
+    <rect x="262" y="170" width="80" height="5" rx="2.5" fill="#334155"/>
+    <!-- base -->
+    <path d="M-26 244 h424 l-18 22 h-388 z" fill="#334155" stroke="#475569" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartEye Technical Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+
+<section class="simple-cover">
+  <div class="kicker">SmartEye · Technical report for the team</div>
+  <h1>How Smart<span>Eye</span> works, in detail</h1>
+  <div class="sub">Every part of the system: the camera firmware, the WiFi link, YOLO object detection, the decision-support rules, alerts, logging, training on new rooms, installation and testing. Read this before the viva.</div>
+  <div class="art"><!--SVG:architecture--></div>
+  <div class="toc2">
+    <div><b>1</b>System overview</div>
+    <div><b>2</b>Hardware &amp; firmware</div>
+    <div><b>3</b>Laptop software map</div>
+    <div><b>4</b>The main loop</div>
+    <div><b>5</b>Vision: YOLO26</div>
+    <div><b>6</b>Decision support (DSS)</div>
+    <div><b>7</b>Alerts, logs, dashboard</div>
+    <div><b>8</b>Training on new rooms</div>
+    <div><b>9</b>Installation &amp; portability</div>
+    <div><b>10</b>Configuration reference</div>
+    <div><b>11</b>Testing &amp; status</div>
+    <div><b>12</b>Limitations, viva Q&amp;A</div>
+  </div>
+  <div class="foot"><span>Course: Decision Support Systems × Artificial Vision &amp; Pattern Recognition · Dr. Fatma</span><span>December 2026</span></div>
+</section>
+
+<!-- 1 -->
+<section>
+  <div class="chapter-head"><div class="num">01</div><div class="t"><div class="eyebrow">The big picture</div><h2>System overview</h2></div></div>
+  <p class="lead">The project brief was <i>“use a WiFi module to detect an object”</i>. SmartEye answers it with a WiFi camera module (ESP32-CAM) as the sensor, a neural network on the laptop as the detector, and a rule-based Decision Support System (DSS) that turns detections into explained recommendations.</p>
+  <div class="grid3">
+    <div class="card"><h4>1 · Sense + transmit</h4><p class="small">The <b>ESP32-CAM</b> takes a 640×480 JPEG and serves it over WiFi (phone hotspot) through a tiny web server. It runs no AI.</p></div>
+    <div class="card"><h4>2 · Perceive</h4><p class="small">The laptop asks for pictures ~10 times a second. <b>YOLO26</b> finds every object and returns label, confidence and box.</p></div>
+    <div class="card"><h4>3 · Decide + act</h4><p class="small">The <b>DSS</b> applies 5 rules over time, computes a 0–100 risk score, explains itself, and sends Telegram photos, beeps and flashes the camera LED.</p></div>
+  </div>
+  <h3>Why split the work this way?</h3>
+  <ul>
+    <li><b>The ESP32 is too small for good AI.</b> It has 520 KB RAM and a 240 MHz CPU. YOLO26l needs ~50 MB of weights and billions of operations per picture. The laptop (NVIDIA T1200 GPU) runs it in ~45 ms.</li>
+    <li><b>The rules stay readable.</b> The DSS is plain Python with no learning, so every decision can be traced to a rule and a reason. That is the “explainable” part a DSS needs.</li>
+    <li><b>Each part can be swapped.</b> The webcam or a phone can replace the ESP32-CAM; a room-specific model can replace the normal YOLO; the rules don't change.</li>
+  </ul>
+  <h3>Data flow of one frame</h3>
+  <pre>ESP32-CAM  --HTTP GET /capture-->  FrameGrabber thread (newest JPEG only)
+           --> YOLO26 predict (conf 0.40, 640 px)  -> [Detection(label, confidence, box), ...]
+           --> detection-zone filter                -> counted vs. ignored objects
+           --> DecisionEngine.update(detections, armed, now)
+                 facts -> timers -> rules R1..R5 -> risk score -> new_alerts (cool-down)
+           --> dashboard window  +  Notifier (Telegram / beep / flash)  +  CSV logs</pre>
+</section>
+
+<!-- 2 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">02</div><div class="t"><div class="eyebrow">The “WiFi module”</div><h2>Hardware &amp; firmware</h2></div></div>
+  <div class="two-col">
+    <div>
+      <h3>Parts (≈ 640 EGP core)</h3>
+      <table class="compact">
+        <tr><th>Part</th><th>Role</th></tr>
+        <tr><td>ESP32-CAM (AI-Thinker), OV2640</td><td>Camera + WiFi + web server. ESP32-D0WD-V3, 4 MB flash, 4 MB PSRAM</td></tr>
+        <tr><td>ESP32-CAM-MB</td><td>USB adapter (CH340 chip): power + programming, no wires</td></tr>
+        <tr><td>Micro-USB <b>data</b> cable</td><td>Power + upload</td></tr>
+        <tr><td>Phone hotspot (2.4 GHz)</td><td>The network both devices join</td></tr>
+      </table>
+      <div class="callout warn"><div class="ttl">Lesson learned</div><p>An FTDI232 USB-serial adapter wired by hand never got a reply from the ESP32 (the FTDI itself passed a loopback test). The ESP32-CAM-MB worked first time. Recommend the MB board to anyone repeating this.</p></div>
+    </div>
+    <div>
+      <h3>Firmware: <code>firmware/SmartEye_CAM/SmartEye_CAM.ino</code></h3>
+      <ol class="small">
+        <li><b>Camera init:</b> JPEG, VGA 640×480, quality 12, 2 frame buffers in PSRAM, <code>CAMERA_GRAB_LATEST</code> so a request always gets the newest picture (no queue lag). Picture rotated 180° (<code>set_vflip</code> + <code>set_hmirror</code>) because of how the board is mounted.</li>
+        <li><b>WiFi:</b> station mode, power-saving off (<code>setSleep(false)</code>) for smooth video, restarts if it can't connect within the timeout, and reconnects in <code>loop()</code> if the link drops.</li>
+        <li><b>mDNS:</b> announces itself as <code>smarteye.local</code>, so the laptop doesn't need the changing IP.</li>
+        <li><b>Two HTTP servers</b> (ESP-IDF <code>esp_http_server</code>), so the endless stream can't block commands:</li>
+      </ol>
+      <table class="compact">
+        <tr><th>Address</th><th>Returns</th></tr>
+        <tr><td><code>:80/</code></td><td>Live-view web page</td></tr>
+        <tr><td><code>:80/capture</code></td><td>One JPEG (used by SmartEye)</td></tr>
+        <tr><td><code>:80/flash?on=1|0</code></td><td>White LED on GPIO 4</td></tr>
+        <tr><td><code>:81/stream</code></td><td>MJPEG video (browser only)</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>Flashing it</h3>
+  <p>Arduino IDE 2 (board “AI Thinker ESP32-CAM”) or the command line:</p>
+  <pre>arduino-cli core install esp32:esp32
+arduino-cli compile --fqbn esp32:esp32:esp32cam firmware/SmartEye_CAM
+arduino-cli upload  --fqbn esp32:esp32:esp32cam -p /dev/ttyUSB0 firmware/SmartEye_CAM   <span class="c"># Windows: -p COM3 (see Device Manager)</span></pre>
+  <p>Linux needs <code>sudo usermod -aG dialout $USER</code> (and removing <code>brltty</code>, which grabs CH340 ports). Windows may need the CH340 driver. The Serial Monitor (115200 baud) prints the IP address.</p>
+  <div class="callout info"><div class="ttl">Why /capture and not the stream?</div><p>Measured on 1 Dec 2026: <code>/capture</code> gives ~10 FPS and always the newest frame. OpenCV could not open the <code>:81/stream</code> MJPEG reliably, and a stream builds up lag when YOLO is slower than the camera.</p></div>
+</section>
+
+<!-- 3 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">03</div><div class="t"><div class="eyebrow">Where is what</div><h2>Laptop software map</h2></div></div>
+  <table>
+    <tr><th>File</th><th>Lines</th><th>What it does</th></tr>
+    <tr><td><code>laptop/smart_eye.py</code></td><td>≈ 580</td><td>Main app: camera thread, YOLO, calls the DSS, dashboard window, alerts, logs, keyboard</td></tr>
+    <tr><td><code>laptop/decision_engine.py</code></td><td>≈ 200</td><td>The DSS: facts, timers, rules R1–R5, weighted risk score, cool-down. No camera/AI imports, so it is testable alone</td></tr>
+    <tr><td><code>laptop/config.py</code></td><td>≈ 90</td><td>Every setting (camera, model, thresholds, Telegram, room model)</td></tr>
+    <tr><td><code>laptop/train_new_environment.py</code></td><td>≈ 550</td><td>New: collect → auto-label → review → train → use a room-specific model</td></tr>
+    <tr><td><code>laptop/esp32cam_simulator.py</code></td><td>≈ 290</td><td>Fake ESP32-CAM from a phone (IP Webcam app): same URLs, degraded “ESP32 look”, optional dropped frames</td></tr>
+    <tr><td><code>laptop/plot_session.py</code></td><td>≈ 70</td><td>Charts from the logs (people, risk over time, alerts per rule)</td></tr>
+    <tr><td><code>laptop/telegram_get_chat_id.py</code></td><td>≈ 30</td><td>Finds the chat id for a new Telegram bot</td></tr>
+    <tr><td><code>laptop/test_decision_engine.py</code></td><td>≈ 90</td><td>5 automatic tests of the rules with simulated time</td></tr>
+    <tr><td><code>laptop/test_training_tools.py</code></td><td>≈ 90</td><td>5 automatic tests of the training file handling</td></tr>
+    <tr><td><code>setup_env.py</code> + <code>setup_*.bat/.sh</code></td><td>≈ 330</td><td>Checks and installs the environment on Windows and Linux</td></tr>
+    <tr><td><code>launcher.py</code> + <code>start_*.bat/.sh</code></td><td>≈ 70</td><td>The menu users start from</td></tr>
+    <tr><td><code>enclosure/make_case.py</code></td><td></td><td>Parametric 3D-printed case (STL) generator</td></tr>
+    <tr><td><code>docs_source/</code>, <code>report_source/</code></td><td></td><td>HTML sources of the PDFs (<code>python build_docs.py</code>)</td></tr>
+  </table>
+  <h3>Libraries</h3>
+  <p><b>ultralytics</b> (YOLO26 models, training), <b>PyTorch</b> (runs the network; CUDA build on NVIDIA GPUs), <b>OpenCV</b> (decode JPEG, draw, window, keyboard), <b>requests</b> (Telegram), <b>matplotlib</b> (charts). Python 3.9 or newer; tested on 3.14.</p>
+</section>
+
+<!-- 4 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">04</div><div class="t"><div class="eyebrow">smart_eye.py</div><h2>The main loop</h2></div></div>
+  <h3>Start-up</h3>
+  <ol>
+    <li><code>os.chdir</code> into <code>laptop/</code>, so models and logs are always found, whatever folder it was started from.</li>
+    <li>Camera source: command-line argument (<code>0</code> = webcam, or a URL), otherwise <code>config.CAMERA_SOURCE</code>.</li>
+    <li><b>Device choice</b> (<code>pick_device</code>): <code>DEVICE = "auto"</code> uses the GPU if <code>torch.cuda.is_available()</code>, else CPU. <b>Model choice:</b> GPU → <code>yolo26l.pt</code>; CPU → <code>yolo26n.pt</code> (7× faster); a trained room model (<code>CUSTOM_MODEL</code>) overrides both if the file exists.</li>
+    <li>Creates the <code>DecisionEngine</code> with the thresholds from <code>config.py</code>, the <code>FrameGrabber</code> thread, the <code>Notifier</code> and the <code>SessionLogger</code>.</li>
+    <li>Display scale: 2× on 4K screens (via <code>xrandr</code> on Linux, <code>GetSystemMetrics</code> on Windows), so text stays sharp.</li>
+  </ol>
+  <h3>FrameGrabber (background thread)</h3>
+  <p>Downloads JPEGs in a loop with <code>urllib</code> (timeout 4 s) and keeps only the newest decoded frame plus its timestamp, under a lock. Webcams and streams use <code>cv2.VideoCapture</code>. Errors (WiFi hiccup, wrong IP) are stored as text, never raised. If the newest frame is older than 5 s, the main loop shows <b>“Waiting for camera…”</b> instead of stale video, and recovers automatically when frames return.</p>
+  <h3>Every iteration</h3>
+  <pre>frame, age, error = grabber.latest()
+result = model.predict(frame, conf=CONFIDENCE, imgsz=IMAGE_SIZE, device=device)
+found  = [Detection(name, confidence, (x1, y1, x2, y2)) for each box]
+detections = objects whose box CENTRE is inside DETECTION_ZONE     <span class="c"># others drawn grey "(ignored)"</span>
+state  = engine.update(detections, armed)                          <span class="c"># the DSS</span>
+view   = compose(frame, boxes, dashboard panel, timestamp, red border on ALERT)
+for d in state.new_alerts: snapshot + events.csv + notifier.notify(d, view)
+log.status(...) every 5 s -> occupancy.csv
+keys: a arm · s snapshot · f flash · c training picture · t Telegram test · q quit</pre>
+  <p>FPS is an exponential moving average (<code>0.9·old + 0.1·new</code>) so the number doesn't jump. Measured: ≈ 17–22 FPS on the T1200 with yolo26l and a webcam; ≈ 10 FPS with the ESP32-CAM (limited by the camera, not the AI).</p>
+</section>
+
+<!-- 5 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">05</div><div class="t"><div class="eyebrow">Artificial vision &amp; pattern recognition</div><h2>Vision: YOLO26</h2></div></div>
+  <p><b>YOLO</b> (“You Only Look Once”) is a convolutional neural network that finds all objects in one pass over the picture. It was pre-trained on <b>COCO</b>: 118,000 photos with 80 classes (person, backpack, handbag, suitcase, laptop, cell phone, bottle, …). We use the 2026 version, <b>YOLO26</b>, from the ultralytics library.</p>
+  <div class="keep"><!--SVG:yolo_steps--></div>
+  <h3>How one prediction works</h3>
+  <ol>
+    <li><b>Pre-processing:</b> the picture is resized to 640 px (letterboxed) and scaled to 0–1.</li>
+    <li><b>Backbone</b> (convolution layers) extracts features: edges → textures → parts → objects.</li>
+    <li><b>Neck</b> mixes features from several scales, so small and big objects are both found.</li>
+    <li><b>Head</b> predicts, for many positions, a box, an “objectness” and a score for each of the 80 classes. YOLO26 is <i>NMS-free</i>: it is trained to output one box per object, so no extra duplicate-removal step is needed.</li>
+    <li><b>Confidence threshold</b> (<code>CONFIDENCE = 0.40</code>): weaker boxes are dropped. Lower → fewer misses but more false alarms; higher → the opposite. This is the classic precision/recall trade-off.</li>
+  </ol>
+  <h3>Choosing the model size (measured on this laptop, 640×480 pictures)</h3>
+  <table class="compact">
+    <tr><th>Model</th><th>GPU ms</th><th>CPU ms</th><th>People found (of ~30)</th><th>Used for</th></tr>
+    <tr><td>yolo26n</td><td>12</td><td>21</td><td>26</td><td>CPU fallback; training base on CPU</td></tr>
+    <tr><td>yolo26s</td><td>14</td><td>52</td><td>29</td><td>Training base on GPU; teacher on CPU</td></tr>
+    <tr class="hl"><td>yolo26l</td><td>45</td><td>167</td><td>31</td><td>Main model on GPU; teacher for auto-labelling</td></tr>
+    <tr><td>yolo26x</td><td>88</td><td>334</td><td>32</td><td>Not used: only ~11 FPS, +1 person</td></tr>
+  </table>
+  <div class="callout warn"><div class="ttl">Two pitfalls we hit</div><ul>
+    <li><b>Half precision (FP16) made YOLO26 slower</b> on this ultralytics version and sometimes returned no detections, so it is off.</li>
+    <li><b>The apostrophe in “Dr. Fatma's”</b>: ultralytics removes <code>'</code> from model paths, then can't find the file. All model paths are therefore plain relative names, and training writes to a temporary folder (chapter 8).</li>
+  </ul></div>
+</section>
+
+<!-- 6 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">06</div><div class="t"><div class="eyebrow">Decision support systems</div><h2>The DSS: <code>decision_engine.py</code></h2></div></div>
+  <p class="lead">YOLO says <i>what</i> is in the picture. The DSS decides <i>what it means</i> and <i>what a human should do</i>. It is a classic rule-based (knowledge-driven) DSS with a knowledge base (rules), an inference engine (<code>update()</code>, run every frame) and an explanation facility (<code>reasons</code>).</p>
+  <h3>Step 1 · Facts</h3>
+  <p><code>people</code> = number of <code>person</code> detections; <code>items</code> = count per class in <code>BELONGINGS</code>.</p>
+  <h3>Step 2 · Facts over time: timers with a grace period</h3>
+  <p>Four <code>Timer</code> objects measure how long a condition has been continuously true: someone present, nobody present, <i>belongings visible and nobody present</i>, more people than capacity. YOLO sometimes misses an object for one or two frames (“blinks”). The <b>grace period (1 s)</b> means a timer only resets after the condition has been false for more than 1 s, so one missed frame doesn't restart a 10-second countdown. This is tested (<code>test_one_missed_frame_does_not_reset_timer</code>).</p>
+  <h3>Step 3 · Rules (the knowledge base)</h3>
+  <table class="compact">
+    <tr><th>Rule</th><th>IF</th><th>THEN (level · title · advice)</th></tr>
+    <tr><td><b>R1</b></td><td>system ARMED and a person seen ≥ 1.5 s</td><td><span class="badge b-red">ALERT</span> INTRUDER DETECTED · “Check the room now”</td></tr>
+    <tr><td><b>R2</b></td><td>belongings visible, nobody around ≥ 10 s (≥ 20 s)</td><td><span class="badge b-amber">WARNING</span> (<span class="badge b-red">ALERT</span>) UNATTENDED ITEM · “Inspect it or return it”</td></tr>
+    <tr><td><b>R3</b></td><td>people &gt; capacity (3) for ≥ 3 s</td><td><span class="badge b-amber">WARNING</span> OVER CAPACITY · “Stop new entries”</td></tr>
+    <tr><td><b>R4</b></td><td>nobody for ≥ 15 s</td><td><span class="badge b-blue">INFO</span> ROOM EMPTY · “Turn off lights and AC”</td></tr>
+    <tr><td><b>R5</b></td><td>no other rule fired</td><td><span class="badge b-green">OK</span> NORMAL · “No action needed”</td></tr>
+  </table>
+  <p>Several rules can fire at once; decisions are sorted most severe first. Each carries its <b>reasons</b>, e.g. <i>“1 backpack visible”, “nobody around for 12s (limit 10s)”</i>, which the dashboard and Telegram show.</p>
+  <h3>Step 4 · Risk score: Weighted Sum Model (MCDA)</h3>
+  <div class="formula">risk = 60 · intrusion + 30 · unattended + 10 · crowding</div>
+  <ul>
+    <li><b>intrusion</b> = 1 if R1 is active, else 0</li>
+    <li><b>unattended</b> = min(1, unattended time / 20 s): grows smoothly while a bag waits</li>
+    <li><b>crowding</b> = min(1, (people − capacity) / capacity)</li>
+  </ul>
+  <p>The sum is capped at 100. Each criterion is normalised to 0–1, then weighted by importance (weights add up to 100, set in <code>RISK_WEIGHTS</code>). Labels: LOW &lt; 30 ≤ MEDIUM &lt; 60 ≤ HIGH. So an intruder alone is HIGH; a bag alone reaches MEDIUM (30) at the ALERT moment.</p>
+  <h3>Step 5 · Notification policy</h3>
+  <p class="small">Only levels ≥ <code>NOTIFY_LEVEL</code> (WARNING) are sent. A <b>cool-down</b> keyed by <i>(rule, level)</i> stops the same alert repeating within 30 s, while an <b>escalation</b> (WARNING → ALERT) is still sent because its key is different. INFO is shown but never sent.</p>
+</section>
+
+<!-- 7 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">07</div><div class="t"><div class="eyebrow">Output side</div><h2>Alerts, logs and the dashboard</h2></div></div>
+  <div class="two-col">
+    <div>
+      <h3>Notifier</h3>
+      <ul class="small">
+        <li>Runs in a background thread per alert, so the video never freezes on slow internet.</li>
+        <li><b>Telegram:</b> <code>sendPhoto</code> of the annotated frame with level, title, reasons, advice and time. Token and chat id from <code>config.py</code> or the environment variables <code>SMARTEYE_TELEGRAM_TOKEN</code> / <code>SMARTEYE_TELEGRAM_CHAT_ID</code>.</li>
+        <li><b>ALERT only:</b> laptop beep (<code>winsound</code> on Windows, <code>paplay</code> on Linux, terminal bell otherwise) and the camera flash blinks 3× via <code>/flash</code>.</li>
+        <li>The flash URL is derived from the camera URL (port 81 → 80; the simulator keeps its own port).</li>
+      </ul>
+      <h3>Logs (<code>laptop/logs/</code>)</h3>
+      <ul class="small">
+        <li><code>events.csv</code>: time, level, title, advice, reasons, people, risk, snapshot path. One row per notification.</li>
+        <li><code>occupancy.csv</code>: every 5 s: people, belongings, risk, armed, top decision.</li>
+        <li><code>snapshots/</code>: JPEG of the screen for every alert and every <span class="kbd">s</span>.</li>
+        <li><code>plot_session.py</code> → <code>session_summary.png</code>: people vs. capacity, risk over time, notifications per rule. This is the DSS's reporting function.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Dashboard</h3>
+      <img class="shot" src="../report_source/figures/dashboard_unattended.png" alt="Dashboard">
+      <p class="small">Left: video with boxes (blue person, orange belonging, grey other), CCTV timestamp, red flashing border on ALERT, white detection-zone frame if a zone is set. Right: ARMED/DISARMED badge, people and belongings, risk bar with its three parts, the top 3 decisions with advice and reasons, FPS and key help.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">08</div><div class="t"><div class="eyebrow">New feature</div><h2>Training on new rooms</h2></div></div>
+  <p class="lead">A model pre-trained on internet photos can struggle in a specific room: odd camera angle, low light, posters of people, furniture that looks like a bag. <code>train_new_environment.py</code> <b>fine-tunes</b> YOLO on ~100–200 pictures of the room itself, without anyone drawing boxes by hand.</p>
+  <svg viewBox="0 0 900 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;margin:4px 0 10px">
+    <g font-family="Inter, sans-serif" font-size="13" text-anchor="middle">
+      <g fill="#eff6ff" stroke="#2a78d6" stroke-width="1.5">
+        <rect x="5" y="20" width="150" height="70" rx="12"/><rect x="185" y="20" width="150" height="70" rx="12"/>
+        <rect x="365" y="20" width="150" height="70" rx="12"/><rect x="545" y="20" width="150" height="70" rx="12"/>
+        <rect x="725" y="20" width="170" height="70" rx="12" fill="#ecfdf5" stroke="#1baf7a"/>
+      </g>
+      <g font-weight="700" fill="#0f172a"><text x="80" y="48">1 · Collect</text><text x="260" y="48">2 · Auto-label</text><text x="440" y="48">3 · Review</text><text x="620" y="48">4 · Train</text><text x="810" y="48">5 · Use</text></g>
+      <g fill="#475569" font-size="11"><text x="80" y="70">camera, 1 pic / 2 s</text><text x="260" y="70">yolo26l = teacher</text><text x="440" y="70">delete bad pictures</text><text x="620" y="70">fine-tune n / s</text><text x="810" y="70">CUSTOM_MODEL in config</text></g>
+      <g stroke="#64748b" stroke-width="2"><line x1="157" y1="55" x2="181" y2="55"/><line x1="337" y1="55" x2="361" y2="55"/><line x1="517" y1="55" x2="541" y2="55"/><line x1="697" y1="55" x2="721" y2="55"/></g>
+    </g>
+  </svg>
+  <table class="compact">
+    <tr><th>Step</th><th>Command</th><th>What happens inside</th></tr>
+    <tr><td>Collect</td><td><code>collect --name lab_b</code></td><td>Reuses <code>FrameGrabber</code>; saves a raw frame every 2 s (default 150) to <code>environments/lab_b/images/</code>. SPACE saves now. Key <span class="kbd">c</span> in SmartEye does the same during normal use.</td></tr>
+    <tr><td>Label</td><td><code>label</code></td><td><b>Pseudo-labelling / knowledge distillation:</b> the big, accurate <i>teacher</i> (yolo26l on GPU, yolo26s on CPU, conf 0.35) predicts boxes; only classes in <code>classes.txt</code> (person + BELONGINGS) are kept and written as YOLO text labels (<code>class cx cy w h</code>, 0–1). An empty file means “nothing here”: these background pictures teach the model what <i>not</i> to detect.</td></tr>
+    <tr><td>Review</td><td><code>review</code></td><td>OpenCV viewer: next / back / delete / clear boxes. Removing the teacher's mistakes is what makes the student better than blind copying.</td></tr>
+    <tr><td>Train</td><td><code>train</code></td><td>Random 80/20 split (seed 0) into <code>train.txt</code>/<code>val.txt</code>, writes <code>dataset.yaml</code>. Fine-tunes <b>yolo26s</b> (GPU) or <b>yolo26n</b> (CPU) for 40 epochs, <code>freeze=10</code> (first 10 layers, the general feature extractor, stay fixed: faster, needs fewer pictures, less forgetting), early stop after 15 epochs without improvement, batch auto on GPU. Saves <code>model.pt</code> and the training charts (<code>training_run/results.png</code>, confusion matrix, mAP).</td></tr>
+    <tr><td>Use</td><td><code>use</code> / <code>reset</code></td><td>Writes <code>CUSTOM_MODEL = "environments/lab_b/model.pt"</code> into <code>config.py</code> (or empties it). SmartEye uses it on GPU and CPU.</td></tr>
+    <tr><td>Import</td><td><code>import FOLDER</code></td><td>Adds a hand-labelled YOLO-format dataset (e.g. Roboflow export). Class names are re-mapped by name; unknown names become <b>new classes</b> (e.g. “fire extinguisher”).</td></tr>
+  </table>
+  <p>Running it with no arguments starts a wizard that does all steps with yes/no questions (menu option 3).</p>
+  <div class="callout warn"><div class="ttl">Things to know</div><ul>
+    <li>The room model only knows the classes in <code>classes.txt</code>. Other COCO objects (chairs, cups) are no longer boxed. The rules only need people and belongings, so nothing breaks.</li>
+    <li>Because ultralytics strips apostrophes from paths, training runs in a temporary folder (<code>smarteye_train_&lt;room&gt;</code> in the system temp dir) and the results are copied back.</li>
+    <li>The pipeline was verified end-to-end on 1 Dec 2026 with sample pictures (GPU: 18 s for 2 epochs; CPU path too). It has <b>not</b> yet been run on real pictures of the demo room, so the accuracy gain is not measured yet (see the remaining-tests PDF).</li>
+  </ul></div>
+</section>
+
+<!-- 9 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">09</div><div class="t"><div class="eyebrow">Windows + Linux</div><h2>Installation &amp; portability</h2></div></div>
+  <p><code>setup_env.py</code> uses only the Python standard library, so it can run before anything is installed. <code>setup_windows.bat</code> / <code>setup_linux.sh</code> just find (or install) Python and call it.</p>
+  <table class="compact">
+    <tr><th>#</th><th>Check</th><th>If missing / broken</th></tr>
+    <tr><td>1</td><td>Python ≥ 3.9</td><td>Windows: offers <code>winget install Python.Python.3.12</code>; Linux: offers <code>apt install python3 python3-venv python3-pip</code></td></tr>
+    <tr><td>2</td><td><code>laptop/.venv</code> exists and runs</td><td>Creates it. A venv copied from another computer/OS is detected and rebuilt. On Ubuntu, offers to install <code>python3.X-venv</code> if <code>ensurepip</code> is missing</td></tr>
+    <tr><td>3</td><td>PyTorch, and whether it can use the GPU</td><td>Reads the NVIDIA driver version from <code>nvidia-smi</code> and tries the newest matching CUDA build (cu130 ≥ 580, cu128 ≥ 570, cu126 ≥ 560), falling back to the CPU build</td></tr>
+    <tr><td>4</td><td>ultralytics, OpenCV, requests, matplotlib import</td><td><code>pip install -r requirements.txt</code>; hints <code>libgl1</code> on Linux if OpenCV can't load</td></tr>
+    <tr><td>5</td><td><code>yolo26n.pt</code>, <code>yolo26l.pt</code>, CUSTOM_MODEL file</td><td>Downloads them through ultralytics</td></tr>
+    <tr><td>6</td><td>Both test suites + one real YOLO prediction</td><td>Reports FAIL with the last error line</td></tr>
+    <tr><td>7</td><td>Camera answers? Telegram set? Arduino tools? <code>dialout</code> group?</td><td>Information only</td></tr>
+  </table>
+  <p>Options: <code>--check</code> (change nothing), <code>--yes</code> (no questions), <code>--cpu</code> (force CPU PyTorch). It is idempotent: run it again any time.</p>
+  <h3>Portability decisions</h3>
+  <ul>
+    <li>All paths are built with <code>os.path</code>; every program <code>chdir</code>s into its own folder; no shell-specific commands in Python.</li>
+    <li>Platform-specific code is guarded: beep (<code>winsound</code> / <code>paplay</code>), screen size (<code>ctypes</code> / <code>xrandr</code>), venv layout (<code>Scripts\python.exe</code> / <code>bin/python</code>).</li>
+    <li>Training uses relative, forward-slash dataset paths and the <code>if __name__ == "__main__"</code> guard Windows needs for data-loader worker processes.</li>
+    <li><code>.bat</code> files use CRLF line endings; <code>.sh</code> files are executable with LF endings.</li>
+    <li>The zip ships without <code>.venv</code> (it is OS-specific) and with <code>yolo26n.pt</code> + <code>yolo26l.pt</code>, so SmartEye can start offline after the PyTorch install.</li>
+  </ul>
+  <div class="callout info"><div class="ttl">Verified so far</div><p>Linux (Ubuntu, Python 3.14): fresh install from an empty folder whose path contains a space and an apostrophe, CPU mode, ended with 12 OK / 0 problems; GPU mode check on the T1200 also 12 OK. <b>Windows has not been tested on a real PC yet.</b></p></div>
+</section>
+
+<!-- 10 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">10</div><div class="t"><div class="eyebrow">laptop/config.py</div><h2>Configuration reference</h2></div></div>
+  <table class="compact">
+    <tr><th>Setting</th><th>Default</th><th>Meaning</th></tr>
+    <tr><td><code>CAMERA_SOURCE</code></td><td><code>"http://smarteye.local/capture"</code></td><td>0 = webcam, URL = ESP32-CAM or simulator</td></tr>
+    <tr><td><code>MODEL</code> / <code>CPU_MODEL</code></td><td>yolo26l.pt / yolo26n.pt</td><td>Model on GPU / without GPU (plain file names only)</td></tr>
+    <tr><td><code>DEVICE</code></td><td>"auto"</td><td>"auto", "cpu" or "cuda"</td></tr>
+    <tr><td><code>CONFIDENCE</code></td><td>0.40</td><td>Minimum YOLO confidence</td></tr>
+    <tr><td><code>IMAGE_SIZE</code></td><td>640</td><td>YOLO input size (smaller = faster, less accurate)</td></tr>
+    <tr><td><code>DETECTION_ZONE</code></td><td>(0, 0, 1, 1)</td><td>(left, top, right, bottom) fractions; objects whose centre is outside are ignored</td></tr>
+    <tr><td><code>BELONGINGS</code></td><td>backpack, handbag, suitcase, laptop, cell phone</td><td>Classes that count as belongings (COCO names or trained new classes)</td></tr>
+    <tr><td><code>ROOM_CAPACITY</code></td><td>3</td><td>R3 limit</td></tr>
+    <tr><td><code>UNATTENDED_AFTER_S</code></td><td>10</td><td>R2 WARNING; ALERT at 2×</td></tr>
+    <tr><td><code>EMPTY_AFTER_S</code></td><td>15</td><td>R4</td></tr>
+    <tr><td><code>INTRUDER_AFTER_S</code></td><td>1.5</td><td>R1</td></tr>
+    <tr><td><code>CROWD_AFTER_S</code></td><td>3</td><td>R3 duration</td></tr>
+    <tr><td><code>ALERT_COOLDOWN_S</code></td><td>30</td><td>Minimum gap between identical notifications</td></tr>
+    <tr><td><code>NOTIFY_LEVEL</code></td><td>"WARNING"</td><td>Lowest level that is sent</td></tr>
+    <tr><td><code>START_ARMED</code></td><td>False</td><td>Start in after-hours mode</td></tr>
+    <tr><td><code>RISK_WEIGHTS</code></td><td>60 / 30 / 10</td><td>Weighted Sum Model weights</td></tr>
+    <tr><td><code>TELEGRAM_TOKEN</code>, <code>_CHAT_ID</code></td><td>empty in the zip</td><td>Telegram bot (or environment variables)</td></tr>
+    <tr><td><code>FLASH_ON_ALERT</code>, <code>SOUND_ON_ALERT</code></td><td>True</td><td>Alert outputs</td></tr>
+    <tr><td><code>UI_SCALE</code></td><td>0</td><td>0 = auto, or 1 / 1.5 / 2</td></tr>
+    <tr><td><code>LOG_FOLDER</code>, <code>STATUS_LOG_EVERY_S</code></td><td>"logs", 5</td><td>Where and how often to log</td></tr>
+    <tr><td><code>ENVIRONMENT_NAME</code></td><td>"my_room"</td><td>Room that key <span class="kbd">c</span> and the trainer use by default</td></tr>
+    <tr><td><code>CUSTOM_MODEL</code></td><td>""</td><td>Trained room model; set by <code>train_new_environment.py use</code></td></tr>
+  </table>
+</section>
+
+<!-- 11 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">11</div><div class="t"><div class="eyebrow">What is proven, what isn't</div><h2>Testing &amp; status</h2></div></div>
+  <h3>Automatic tests (run by the setup and menu option 9)</h3>
+  <table class="compact">
+    <tr><th>Suite</th><th>Tests</th><th>Result (1 Dec 2026)</th></tr>
+    <tr><td><code>test_decision_engine.py</code></td><td>normal use · unattended bag escalates WARNING→ALERT with exactly 2 notifications · one missed frame doesn't reset a timer · intruder only when armed + cool-down · over capacity + empty room (INFO not notified)</td><td><span class="badge b-green">5/5 pass</span></td></tr>
+    <tr><td><code>test_training_tools.py</code></td><td>safe folder names · label file round-trip · default classes follow config · 80/20 split without overlap, relative paths · config switch writes and restores</td><td><span class="badge b-green">5/5 pass</span></td></tr>
+  </table>
+  <p>The tests drive the DSS with a <b>simulated clock</b> (<code>now=</code> argument), so a 20-second scenario runs in milliseconds and is fully repeatable.</p>
+  <h3>Status</h3>
+  <div class="status">
+    <div class="card"><h4><span class="badge b-green">Done</span></h4><ul class="mini">
+      <li>Whole pipeline on the laptop webcam and with the phone as a simulated ESP32-CAM</li>
+      <li>ESP32-CAM flashed with arduino-cli; live video in the browser (1 Dec)</li>
+      <li>First SmartEye run on the real camera (1 Dec, ≈ 11 FPS): unattended WARNING→ALERT and intruder ALERT fired; a dark backpack in dim light was missed</li>
+      <li>yolo26l on GPU ~17–22 FPS; automatic CPU fallback</li>
+      <li>Training pipeline end-to-end (sample data, GPU and CPU)</li>
+      <li>Fresh Linux install with the setup script</li>
+    </ul></div>
+    <div class="card"><h4><span class="badge b-amber">Still to test</span></h4><ul class="mini">
+      <li>The full rule set through the real ESP32-CAM (R3, R4, cool-down), flash LED on alerts</li>
+      <li>Telegram over the phone hotspot in the demo room</li>
+      <li>Showroom test plan (range, lighting, audience, 15-min run)</li>
+      <li>Training on real pictures of the demo room, accuracy before/after</li>
+      <li>Setup and app on a <b>Windows</b> PC</li>
+    </ul><p class="small">Full checklist: <b>SmartEye_Remaining_Tests.pdf</b>.</p></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">12</div><div class="t"><div class="eyebrow">Be ready for questions</div><h2>Limitations, future work, viva Q&amp;A</h2></div></div>
+  <div class="grid2">
+    <div class="card"><h4>Limitations</h4><ul class="mini">
+      <li>No identity or tracking: a person walking past a bag resets the unattended timer, and we can't tell whose bag it is.</li>
+      <li>Fixed thresholds; the risk weights are expert-set, not learned.</li>
+      <li>Depends on the laptop and the hotspot; the camera alone does no detection.</li>
+      <li>OV2640 is weak in the dark; flash helps only up close.</li>
+      <li>No encryption on the camera's HTTP server (fine on a private hotspot, not on a public network).</li>
+    </ul></div>
+    <div class="card"><h4>Future work</h4><ul class="mini">
+      <li>Object tracking (e.g. ByteTrack) to link bags to owners.</li>
+      <li>Learn weights with AHP or from operator feedback.</li>
+      <li>Run a tiny model on the ESP32-S3 for on-device pre-filtering.</li>
+      <li>Several cameras on one dashboard; web dashboard for phones.</li>
+      <li>Fuzzy rules for smoother decisions.</li>
+    </ul></div>
+  </div>
+  <div class="qa"><div class="q">Where is the “WiFi module” and what does it detect?</div><div class="a">The ESP32-CAM: an ESP32 WiFi chip with a camera. It captures and transmits; the laptop detects people and belongings with YOLO26.</div></div>
+  <div class="qa"><div class="q">Why not run the AI on the ESP32?</div><div class="a">520 KB RAM vs. a 50 MB network. On-board AI would mean a tiny, much less accurate model. Splitting sensing and thinking is the standard IoT edge/server pattern.</div></div>
+  <div class="qa"><div class="q">What makes this a DSS and not just detection?</div><div class="a">It has a knowledge base (R1–R5), an inference engine that runs every frame, multi-criteria evaluation (weighted risk score), explanations for each decision, a recommended action, and reporting (logs, charts). The human stays in charge of the action.</div></div>
+  <div class="qa"><div class="q">Why rules and not machine learning for the decisions?</div><div class="a">Transparency: every rule can be read and changed in config.py, there is no training data for “correct decisions”, and the system can always explain why. Learning recognises pixels; rules decide where accountability matters.</div></div>
+  <div class="qa"><div class="q">What is the confidence threshold and how did you choose 0.40?</div><div class="a">The minimum probability for a box to count. Lower values give more ghost detections, higher values miss bags at 2–3 m. 0.40 is a middle value; the showroom test (sections D and R) is where it gets tuned for the real room.</div></div>
+  <div class="qa"><div class="q">Why the grace period?</div><div class="a">Detectors flicker. Without it, one missed frame would restart the 10-second unattended countdown and the alert would never fire.</div></div>
+  <div class="qa"><div class="q">How do you adapt to a new room without labelling by hand?</div><div class="a">Pseudo-labelling: the large yolo26l model labels the room's pictures, we review them, and fine-tune a smaller, faster model with frozen early layers. That is transfer learning plus knowledge distillation.</div></div>
+  <div class="qa"><div class="q">Why weights 60/30/10?</div><div class="a">An intruder is the most serious risk, an abandoned bag can be dangerous but is often harmless, crowding is an inconvenience. They are settings in config.py; AHP pairwise comparison would be the formal way to derive them.</div></div>
+</section>
+</body>
+</html>

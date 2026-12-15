@@ -1,0 +1,81 @@
+<svg viewBox="0 0 920 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two ways a WiFi module can detect objects: as a messenger for a camera, or as the sensor itself">
+  <defs>
+    <marker id="ta-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Panel A -->
+  <rect x="4" y="4" width="446" height="322" rx="18" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="28" y="40" font-size="17" font-weight="800" fill="#1e3a8a">A · WiFi as the messenger</text>
+  <text x="28" y="62" font-size="12.5" fill="#475569">The WiFi board carries pictures; a laptop "sees".</text>
+
+  <!-- camera board -->
+  <g transform="translate(36,110)">
+    <rect width="78" height="110" rx="10" fill="#1e293b"/>
+    <rect x="12" y="10" width="54" height="66" rx="5" fill="#cbd5e1"/>
+    <circle cx="39" cy="43" r="17" fill="#0b1220" stroke="#334155" stroke-width="3"/>
+    <circle cx="34" cy="38" r="4" fill="#fff" opacity="0.6"/>
+    <rect x="16" y="86" width="14" height="10" rx="2" fill="#fef3c7"/>
+  </g>
+  <text x="75" y="246" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">ESP32-CAM</text>
+  <text x="75" y="262" text-anchor="middle" font-size="11" fill="#64748b">camera + WiFi</text>
+
+  <g fill="none" stroke="#2a78d6" stroke-width="5" stroke-linecap="round">
+    <path d="M136 150 A22 22 0 0 1 136 180"/><path d="M152 136 A42 42 0 0 1 152 194"/><path d="M168 122 A62 62 0 0 1 168 208"/>
+  </g>
+  <text x="168" y="236" text-anchor="middle" font-size="11" fill="#2a78d6" font-weight="700">JPEG frames</text>
+
+  <!-- laptop -->
+  <g transform="translate(218,104)">
+    <rect width="200" height="124" rx="10" fill="#0f172a"/>
+    <rect x="8" y="8" width="184" height="108" rx="4" fill="#334155"/>
+    <circle cx="62" cy="40" r="11" fill="#94a3b8"/><path d="M44 104 v-36 a18 18 0 0 1 36 0 v36 z" fill="#94a3b8"/>
+    <rect x="38" y="24" width="48" height="84" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    <rect x="114" y="72" width="26" height="32" rx="6" fill="#c2410c"/>
+    <rect x="108" y="64" width="38" height="46" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+    <rect x="150" y="16" width="34" height="14" rx="3" fill="#1baf7a"/><text x="167" y="27" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">AI</text>
+    <path d="M-12 132 h224 l-10 12 h-204 z" fill="#475569"/>
+  </g>
+  <text x="318" y="272" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Laptop runs YOLO</text>
+  <text x="318" y="288" text-anchor="middle" font-size="11" fill="#64748b">"1 person, 1 backpack"</text>
+  <rect x="28" y="296" width="400" height="0.01" fill="none"/>
+  <text x="227" y="314" text-anchor="middle" font-size="11.5" fill="#1e3a8a" font-weight="700">Strong fit for Vision &amp; Pattern Recognition</text>
+
+  <!-- Panel B -->
+  <rect x="470" y="4" width="446" height="322" rx="18" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+  <text x="494" y="40" font-size="17" font-weight="800" fill="#065f46">B · WiFi as the sensor</text>
+  <text x="494" y="62" font-size="12.5" fill="#475569">No camera: a body moving disturbs the WiFi signal.</text>
+
+  <!-- room walls -->
+  <rect x="496" y="84" width="396" height="190" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <!-- router -->
+  <g transform="translate(512,150)">
+    <rect width="56" height="26" rx="6" fill="#1e293b"/>
+    <path d="M14 0 v-22 M42 0 v-22" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="14" cy="13" r="3" fill="#22c55e"/><circle cx="26" cy="13" r="3" fill="#22c55e"/>
+  </g>
+  <text x="540" y="198" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">router / hotspot</text>
+  <!-- ESP32 dev board -->
+  <g transform="translate(818,140)">
+    <rect width="44" height="66" rx="5" fill="#1e293b"/>
+    <rect x="8" y="6" width="28" height="30" rx="3" fill="#cbd5e1"/>
+    <path d="M12 12h6v6h6v-6h6" fill="none" stroke="#475569" stroke-width="2"/>
+  </g>
+  <text x="840" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">ESP32</text>
+  <!-- signal paths -->
+  <g fill="none" stroke-width="2.5" stroke-linecap="round">
+    <path d="M572 160 L816 168" stroke="#1baf7a"/>
+    <path d="M572 156 L700 88 L816 152" stroke="#1baf7a" opacity="0.75"/>
+    <path d="M572 168 L690 270 L816 190" stroke="#1baf7a" opacity="0.75"/>
+    <path d="M572 164 C640 200, 660 230, 700 226 S770 200, 816 182" stroke="#eb6834" stroke-dasharray="1 0"/>
+  </g>
+  <!-- person -->
+  <g transform="translate(676,178)">
+    <circle cx="16" cy="0" r="11" fill="#475569"/>
+    <path d="M0 58 v-30 a16 16 0 0 1 32 0 v30 z" fill="#475569"/>
+    <path d="M40 18 l14 -6 M40 30 l16 0 M40 42 l14 6" stroke="#eb6834" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text x="693" y="292" text-anchor="middle" font-size="11" fill="#eb6834" font-weight="700">a moving body changes how the signal paths add up</text>
+  <text x="693" y="314" text-anchor="middle" font-size="11.5" fill="#065f46" font-weight="700">Feels like magic, but it's pattern recognition, not vision</text>
+</svg>

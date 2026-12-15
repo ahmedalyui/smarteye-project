@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartEye: WiFi Vision + Decision Support (Project Report)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div class="kicker">Hardware project · Dr. Fatma · Research report &amp; build guide</div>
+  <h1>Smart<span>Eye</span></h1>
+  <div class="sub">Detect objects with a WiFi module, then let a decision-support system say what should be done about it.</div>
+  <div class="courses"><span class="pill">Artificial Vision &amp; Pattern Recognition</span><span class="pill">Decision Support Systems</span><span class="pill">IoT · ESP32</span></div>
+  <div class="art"><!--SVG:cover--></div>
+  <div class="chips">
+    <div class="chip"><b>≈ 640 EGP</b><span>core hardware (one camera board + adapter + cable)</span></div>
+    <div class="chip"><b>≈ 15 hours</b><span>total work for one beginner, code included</span></div>
+    <div class="chip"><b>0 soldering</b><span>plug-in parts only, no wiring</span></div>
+  </div>
+  <div class="foot"><span>6 ideas compared · 1 recommendation · step-by-step build · 3D-printed case · viva questions</span><span>November 2026</span></div>
+</section>
+
+<!-- ============================== AT A GLANCE ============================== -->
+<section>
+  <div class="chapter-head"><div class="num">00</div><div class="t"><div class="eyebrow">Read this page first</div><h2>The answer in one page</h2></div></div>
+
+  <div class="hero">
+    <div class="tag">Recommendation</div>
+    <h3>Build “SmartEye”: a WiFi camera that sees, and a DSS that decides</h3>
+    <p>A tiny <b>ESP32-CAM</b> board (camera + WiFi, ~495 EGP) sends pictures over your <b>phone hotspot</b> to your laptop. There, a pre-trained <b>YOLO</b> neural network recognises people and belongings. A <b>rule-based decision support system</b> then turns those detections into decisions it can explain: <i>"unattended backpack: inspect it"</i>, <i>"intruder after hours"</i>, <i>"room over capacity"</i>, <i>"room empty: switch off the AC"</i>. Alerts arrive on your phone through <b>Telegram, with a photo</b>, and the camera blinks its flash LED.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>≈ 640 EGP</b><span>core parts (≈ 1,300 with a spare board + stand)</span></div>
+    <div class="stat"><b>2 / 5</b><span>difficulty: stack two boards, copy the code</span></div>
+    <div class="stat"><b>≈ 15 h</b><span>spread over 2–3 weeks</span></div>
+    <div class="stat"><b>26 / 30</b><span>best overall score of 6 ideas</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>Why this one?</h4>
+      <ul class="mini">
+        <li><b>Simple:</b> two boards that plug together, a pre-trained AI model (no training), and ready-made code in this folder.</li>
+        <li><b>Cheap:</b> one ~495 EGP board does both the camera and the WiFi.</li>
+        <li><b>Impressive:</b> the professor watches a bag get flagged live and your phone buzz with a photo. The system also says <i>why</i> it decided.</li>
+        <li><b>Covers both courses:</b> YOLO for vision and pattern recognition, rules and a weighted risk score for the DSS.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Optional upgrades</h4>
+      <ul class="mini">
+        <li><b>WiFi Radar bonus (+280 EGP, ~1 evening):</b> a plain ESP32 running the open-source <i>ESPectre</i> firmware detects movement <i>without any camera</i>, only from WiFi signals. Great "wow" moment (Chapter 7).</li>
+        <li><b>3D-printed case:</b> a design generator is included, so the camera looks like a real product (Chapter 12).</li>
+        <li><b>Theme swap:</b> the same code becomes "smart parking" (toy cars) or "shelf monitor" (bottles) by changing one list.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout warn"><div class="ttl"><span class="icon">!</span>Three rules that prevent 90% of beginner problems</div>
+    <ul class="mini" style="margin:0">
+      <li>The ESP32 only speaks <b>2.4 GHz WiFi</b>. Set your phone hotspot to 2.4 GHz ("Maximize Compatibility" on iPhone).</li>
+      <li>Use a <b>data</b> USB cable, not a charge-only one, and a decent USB port or charger. Weak power causes random resets ("brownout").</li>
+      <li>Test the software with your <b>laptop webcam first</b> (<code>python smart_eye.py 0</code>). You can finish half the project before the hardware arrives.</li>
+    </ul>
+  </div>
+
+  <h3>Contents</h3>
+  <div class="toc">
+    <div><b>01</b>Understanding the brief</div>
+    <div><b>02</b>Six project ideas</div>
+    <div><b>03</b>Side-by-side comparison</div>
+    <div><b>04</b>The recommendation: SmartEye</div>
+    <div><b>05</b>How it works I: vision</div>
+    <div><b>06</b>How it works II: the DSS</div>
+    <div><b>07</b>Bonus: WiFi Radar (no camera)</div>
+    <div><b>08</b>Stretch: sensor fusion</div>
+    <div><b>09</b>Shopping list (Egypt)</div>
+    <div><b>10</b>Hardware 101</div>
+    <div><b>11</b>Step-by-step build guide</div>
+    <div><b>12</b>3D-printed case</div>
+    <div><b>13</b>Demo day script</div>
+    <div><b>14</b>Troubleshooting</div>
+    <div><b>15</b>3-week plan</div>
+    <div><b>16</b>Viva prep: Q&amp;A</div>
+    <div><b>17</b>Glossary</div>
+    <div><b>18</b>Folder contents &amp; sources</div>
+  </div>
+</section>
+
+<!-- ============================== 01 BRIEF ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">01</div><div class="t"><div class="eyebrow">What is actually being asked</div><h2>Understanding the brief</h2></div></div>
+  <p class="lead">"Use a WiFi module to detect some object somewhere" is deliberately vague. That's good news: you choose the story. There are two different ways a WiFi module can "detect" something.</p>
+
+  <figure><!--SVG:two_approaches--><figcaption>The two families of ideas. In A, WiFi carries camera images to a computer that recognises objects. In B, WiFi itself is the sensor: a moving body changes the radio channel, and software spots the pattern.</figcaption></figure>
+
+  <h3>What the professor is grading (reading between the lines)</h3>
+  <div class="grid3">
+    <div class="card"><h4>Vision &amp; Pattern Recognition</h4><p class="mini">Images in, recognised objects out: detection, classification, confidence and thresholds. Approach A fits this directly.</p></div>
+    <div class="card"><h4>Decision Support Systems</h4><p class="mini">Turning data into <i>recommended actions</i> for a human: rules, criteria, scores, explanations and logs. Most student projects stop at "it detects", so adding a decision layer is what makes yours stand out.</p></div>
+    <div class="card"><h4>Hardware (the WiFi module)</h4><p class="mini">A real board, a real wireless link and a live demo. It has to work in the classroom on the day.</p></div>
+  </div>
+
+  <h3>How ideas were scored</h3>
+  <p>Every idea in Chapter 2 gets 1–5 points on six criteria taken from your answers: <b>simplicity</b> (you're a beginner working alone), <b>low cost</b>, <b>wow factor</b> (impress the professor), <b>vision/PR fit</b>, <b>DSS fit</b>, and <b>demo reliability</b> (a live demo that fails is worse than a simple one that works). Maximum: 30 points.</p>
+  <div class="callout info"><div class="ttl"><span class="icon">i</span>Your constraints, as I understood them</div>
+    <p class="mini">Beginner in hardware and coding · working alone (team of 5 on paper) · Egypt · Ubuntu laptop (Windows also possible) · 2–4 weeks · live demo in class · no soldering · budget flexible but no waste · English report · may reuse open-source projects if you understand them well enough to answer questions.</p>
+  </div>
+</section>
+
+<!-- ============================== 02 IDEAS ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">02</div><div class="t"><div class="eyebrow">The idea catalogue</div><h2>Six project ideas</h2></div></div>
+  <p class="lead">These came from tutorials, open-source projects, research papers and maker communities current as of November 2026. Prices are approximate Egyptian retail prices (Chapter 9).</p>
+
+  <div class="grid2">
+    <div class="card rec">
+      <h4>① SmartEye: WiFi camera + YOLO + DSS rules</h4>
+      <div class="meta"><span class="badge b-green">RECOMMENDED</span><span class="badge b-gray">≈ 640 EGP</span><span class="badge b-gray">≈ 12–15 h</span><span class="badge b-blue">Approach A</span></div>
+      <p class="mini">ESP32-CAM streams JPEG frames over WiFi; the laptop runs YOLO26 (80 everyday object classes) and a rule engine that raises explainable alerts.</p>
+      <p class="mini pros">+ Fits both courses · no AI training · code ready · phone alert with photo</p>
+      <p class="mini cons">− Laptop must run during the demo · average image quality in dim light</p>
+    </div>
+    <div class="card">
+      <h4>② WiFi Radar: motion sensing with WiFi CSI</h4>
+      <div class="meta"><span class="badge b-violet">GREAT BONUS</span><span class="badge b-gray">≈ 330 EGP</span><span class="badge b-gray">≈ 3–5 h</span><span class="badge b-green">Approach B</span></div>
+      <p class="mini">A plain ESP32 runs <i>ESPectre</i> (open source, ~10k GitHub stars). It analyses Channel State Information to detect a person moving, even through walls, with no camera.</p>
+      <p class="mini pros">+ Very cheap · flashed from the browser · privacy-friendly · real wow factor</p>
+      <p class="mini cons">− Detects motion, not objects · someone else's algorithm · a crowded room means constant "motion"</p>
+    </div>
+    <div class="card">
+      <h4>③ Fusion: WiFi Radar wakes up SmartEye</h4>
+      <div class="meta"><span class="badge b-amber">STRETCH</span><span class="badge b-gray">≈ 970 EGP</span><span class="badge b-gray">≈ 20 h</span><span class="badge b-blue">A + B</span></div>
+      <p class="mini">Two independent sensors feed one DSS: WiFi says "something moved", the camera says "it's a person". A fusion table decides.</p>
+      <p class="mini pros">+ The most impressive · a textbook multi-sensor DSS</p>
+      <p class="mini cons">− Twice the things that can fail on demo day · more integration work</p>
+    </div>
+    <div class="card">
+      <h4>④ TinyML on the camera (Edge Impulse FOMO)</h4>
+      <div class="meta"><span class="badge b-gray">≈ 640 EGP</span><span class="badge b-gray">≈ 25–35 h</span><span class="badge b-blue">Approach A</span></div>
+      <p class="mini">Collect and label your own photos, train a tiny detector in Edge Impulse, and run it <i>on</i> the ESP32-CAM, with no laptop.</p>
+      <p class="mini pros">+ "AI on a 500-EGP chip" · strong vision story</p>
+      <p class="mini cons">− Data collection and labelling · reported compile/version issues · 96×96 images · weak DSS</p>
+    </div>
+    <div class="card">
+      <h4>⑤ Built-in face detection (CameraWebServer)</h4>
+      <div class="meta"><span class="badge b-red">NOT ADVISED</span><span class="badge b-gray">≈ 640 EGP</span><span class="badge b-gray">≈ 4–10 h</span></div>
+      <p class="mini">Arduino's example web server used to include face detection. Community reports say it was dropped for the original ESP32 in newer Arduino cores (kept on ESP32-S3).</p>
+      <p class="mini pros">+ Zero code if it works</p>
+      <p class="mini cons">− Version-dependent and fragile · obvious copy-paste · almost no DSS</p>
+    </div>
+    <div class="card">
+      <h4>⑥ RSSI "presence" (signal strength drop)</h4>
+      <div class="meta"><span class="badge b-red">NOT ADVISED</span><span class="badge b-gray">≈ 330 EGP</span><span class="badge b-gray">≈ 6–8 h</span><span class="badge b-green">Approach B</span></div>
+      <p class="mini">Watch the received signal strength (one number) and flag a drop when someone stands between router and board.</p>
+      <p class="mini pros">+ Simplest possible WiFi sensing</p>
+      <p class="mini cons">− Very noisy: phones and people anywhere change it · unreliable demo · no vision</p>
+    </div>
+  </div>
+
+  <div class="callout tip"><div class="ttl"><span class="icon">✓</span>Same SmartEye code, different stories</div>
+    <p class="mini">YOLO already knows 80 object types (COCO dataset), so you can re-theme the project by changing the <code>BELONGINGS</code> list and the rule texts: <b>smart parking</b> (toy cars → <code>"car"</code>, free spots), <b>shop shelf monitor</b> (<code>"bottle"</code> count → "restock" decision), <b>library seat finder</b> (<code>"chair"</code> + <code>"person"</code>). The report uses the "smart classroom guardian" story because it needs no props except a backpack.</p>
+  </div>
+</section>
+
+<!-- ============================== 03 COMPARISON ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">03</div><div class="t"><div class="eyebrow">Decision matrix</div><h2>Side-by-side comparison</h2></div></div>
+  <p class="lead">Scored 1–5 on each criterion (5 = best for you). Effort and cost are estimates for a beginner working alone.</p>
+
+  <table>
+    <tr><th>Idea</th><th>Simple</th><th>Cheap</th><th>Wow</th><th>Vision fit</th><th>DSS fit</th><th>Reliable demo</th><th class="num">Total</th></tr>
+    <tr class="hl"><td><b>① SmartEye</b></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="num"><b>26</b></td></tr>
+    <tr><td><b>③ Fusion</b></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="num">23</td></tr>
+    <tr><td><b>② WiFi Radar</b></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="num">22</td></tr>
+    <tr><td><b>④ TinyML</b></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="num">20</td></tr>
+    <tr><td><b>⑤ Face detection</b></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="num">15</td></tr>
+    <tr><td><b>⑥ RSSI presence</b></td><td class="dots"><i></i><i></i><i></i><i></i><i class="o"></i></td><td class="dots"><i></i><i></i><i></i><i></i><i></i></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="dots"><i></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i></td><td class="num">15</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div>
+      <div class="chart-title">Overall score</div><div class="chart-sub">out of 30, higher is better</div>
+      <div class="bars">
+        <div class="bar-row"><span class="lbl">① SmartEye</span><div class="bar-track"><div class="bar-fill" style="width:86.7%"></div></div><span class="val">26</span></div>
+        <div class="bar-row"><span class="lbl">③ Fusion</span><div class="bar-track"><div class="bar-fill mute" style="width:76.7%"></div></div><span class="val">23</span></div>
+        <div class="bar-row"><span class="lbl">② WiFi Radar</span><div class="bar-track"><div class="bar-fill mute" style="width:73.3%"></div></div><span class="val">22</span></div>
+        <div class="bar-row"><span class="lbl">④ TinyML</span><div class="bar-track"><div class="bar-fill mute" style="width:66.7%"></div></div><span class="val">20</span></div>
+        <div class="bar-row"><span class="lbl">⑤ Face detection</span><div class="bar-track"><div class="bar-fill mute" style="width:50%"></div></div><span class="val">15</span></div>
+        <div class="bar-row"><span class="lbl">⑥ RSSI presence</span><div class="bar-track"><div class="bar-fill mute" style="width:50%"></div></div><span class="val">15</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="chart-title">Estimated effort</div><div class="chart-sub">hours for a beginner, midpoint of the range</div>
+      <div class="bars">
+        <div class="bar-row"><span class="lbl">② WiFi Radar</span><div class="bar-track"><div class="bar-fill mute" style="width:13.3%"></div></div><span class="val">4 h</span></div>
+        <div class="bar-row"><span class="lbl">⑤ Face detection</span><div class="bar-track"><div class="bar-fill mute" style="width:23.3%"></div></div><span class="val">7 h</span></div>
+        <div class="bar-row"><span class="lbl">⑥ RSSI presence</span><div class="bar-track"><div class="bar-fill mute" style="width:23.3%"></div></div><span class="val">7 h</span></div>
+        <div class="bar-row"><span class="lbl">① SmartEye</span><div class="bar-track"><div class="bar-fill" style="width:46.7%"></div></div><span class="val">14 h</span></div>
+        <div class="bar-row"><span class="lbl">③ Fusion</span><div class="bar-track"><div class="bar-fill mute" style="width:66.7%"></div></div><span class="val">20 h</span></div>
+        <div class="bar-row"><span class="lbl">④ TinyML</span><div class="bar-track"><div class="bar-fill mute" style="width:100%"></div></div><span class="val">30 h</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-title">Hardware cost</div><div class="chart-sub">EGP, required parts only, approximate November 2026 prices</div>
+  <div class="bars">
+    <div class="bar-row"><span class="lbl">② WiFi Radar · ⑥ RSSI</span><div class="bar-track"><div class="bar-fill mute" style="width:34%"></div></div><span class="val">330</span></div>
+    <div class="bar-row"><span class="lbl">① SmartEye · ④ · ⑤</span><div class="bar-track"><div class="bar-fill" style="width:66%"></div></div><span class="val">640</span></div>
+    <div class="bar-row"><span class="lbl">③ Fusion</span><div class="bar-track"><div class="bar-fill mute" style="width:100%"></div></div><span class="val">970</span></div>
+  </div>
+
+  <div class="callout info"><div class="ttl"><span class="icon">i</span>Verdict</div>
+    <p class="mini"><b>SmartEye</b> has the best balance. WiFi Radar is cheaper and faster but weak on vision and DSS, so it works best as a <b>15-minute bonus</b> at the end of your demo, not as the main project. Fusion is the "if you have extra time" upgrade of the two together.</p>
+  </div>
+</section>
+
+<!-- ============================== 04 RECOMMENDATION ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">04</div><div class="t"><div class="eyebrow">The project</div><h2>The recommendation: SmartEye</h2></div></div>
+  <p class="lead"><b>The story:</b> universities lose bags, waste electricity in empty rooms, and need someone to check rooms after hours. SmartEye is a low-cost "smart classroom guardian": one WiFi camera, an AI that recognises what it sees, and a decision-support system that tells the person in charge what to do and why.</p>
+
+  <figure><!--SVG:architecture--><figcaption>The SmartEye pipeline. The ESP32-CAM only captures and transmits. The laptop does the recognition (vision) and the reasoning (DSS). Decisions can travel back over WiFi to the camera, which blinks its flash LED.</figcaption></figure>
+
+  <h3>What the professor will see: three live scenes</h3>
+  <div class="grid3">
+    <div class="card"><span class="badge b-amber">WARNING → ALERT</span><h4>Unattended bag</h4><p class="mini">You put a backpack on the desk and walk away. After 10 s the dashboard shows <b>UNATTENDED ITEM</b>; after 20 s it escalates to ALERT and your phone receives a Telegram photo.</p></div>
+    <div class="card"><span class="badge b-red">ALERT</span><h4>After-hours intruder</h4><p class="mini">Press <span class="kbd">a</span> to "arm" the room (after hours). Someone walks in: the screen flashes red, the laptop beeps, the camera's flash blinks, and a photo is sent.</p></div>
+    <div class="card"><span class="badge b-blue">WARNING / INFO</span><h4>Crowding &amp; energy</h4><p class="mini">Four classmates step in front of the camera: <b>OVER CAPACITY</b>. Everyone leaves: <b>ROOM EMPTY</b>, a recommendation to switch off lights and AC.</p></div>
+  </div>
+
+  <h3>Elevator pitch (memorise this)</h3>
+  <div class="callout prof"><div class="ttl"><span class="icon">“</span>30 seconds for the professor</div>
+    <p class="mini">"SmartEye is a low-cost IoT vision system. A 500-EGP ESP32-CAM sends images over WiFi to an edge computer. There, a YOLO convolutional neural network recognises people and belongings in real time. A rule-based decision support system then turns those detections into explainable decisions: unattended-item alerts, after-hours intrusion alerts, crowding warnings and energy-saving recommendations. It also combines the evidence into a weighted risk score, and sends the decisions with a photo to the guard's phone."</p>
+  </div>
+
+</section>
+
+<!-- ============================== 05 VISION ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">05</div><div class="t"><div class="eyebrow">Artificial Vision &amp; Pattern Recognition</div><h2>How it works I: the vision part</h2></div></div>
+
+  <h3>From photons to JPEG (on the ESP32-CAM)</h3>
+  <p>The OV2640 image sensor captures a 640×480 picture and compresses it to JPEG <i>inside the sensor</i>, so the small ESP32 only has to move bytes. When the laptop asks for <code>http://&lt;camera-ip&gt;/capture</code>, the ESP32 replies with the newest JPEG (about 20–40 KB) over WiFi. Repeating this in a loop gives roughly 5–12 frames per second, depending on WiFi quality.</p>
+
+  <h3>From JPEG to objects (YOLO on the laptop)</h3>
+  <figure><!--SVG:yolo_steps--><figcaption>YOLO ("You Only Look Once") runs a convolutional neural network over the whole image once. It predicts many candidate boxes, each with a class and a confidence score, then keeps only the confident, non-overlapping ones (non-maximum suppression).</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h4>The model: YOLO26l</h4>
+      <ul class="mini">
+        <li>The "large" size of Ultralytics' newest family (2026), running on the laptop's NVIDIA graphics card (GPU). We chose it by measuring all five sizes (next page).</li>
+        <li>Pre-trained on <b>COCO</b>: 80 everyday classes, including <code>person</code>, <code>backpack</code>, <code>handbag</code>, <code>suitcase</code>, <code>laptop</code>, <code>cell phone</code>, <code>bottle</code>, <code>chair</code> and <code>car</code>.</li>
+        <li>About 45 ms per picture on the GPU: faster than the camera, which sends a new picture every ~83 ms.</li>
+        <li>No usable GPU? SmartEye switches by itself to the tiny <code>yolo26n</code> on the CPU (~21 ms). Both download automatically on first run.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Pattern-recognition vocabulary you should own</h4>
+      <ul class="mini">
+        <li><b>Bounding box:</b> the rectangle (x1, y1, x2, y2) around an object.</li>
+        <li><b>Class + confidence:</b> "backpack, 0.87" means 87% sure.</li>
+        <li><b>Threshold (0.40):</b> raise it for fewer false alarms (higher precision), lower it to miss fewer objects (higher recall).</li>
+        <li><b>Inference:</b> using a trained model on new images (no training happens here).</li>
+        <li><b>Transfer of a pre-trained model:</b> reusing knowledge learned from 118k COCO images.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Why not run the AI on the ESP32-CAM itself?</h3>
+  <table>
+    <tr><th></th><th>ESP32-CAM</th><th>Our laptop (Dell Precision 5560)</th></tr>
+    <tr><td>Processor</td><td>2 cores @ 240 MHz</td><td>8 cores @ up to 4.8 GHz (Intel i7-11850H)</td></tr>
+    <tr><td>GPU</td><td>none</td><td>NVIDIA T1200, 4 GB: about 1,000 small cores working in parallel</td></tr>
+    <tr><td>Memory</td><td>520 KB SRAM + 4 MB PSRAM</td><td>about 16 GB RAM</td></tr>
+    <tr><td>YOLO26l needs</td><td colspan="2">≈ 26 M parameters, ≈ 94 billion operations per picture: impossible for the ESP32, 45 ms on our GPU.</td></tr>
+  </table>
+  <p class="mini">This split is called <b>edge offloading</b>: the cheap sensor node captures and transmits, and a nearby edge computer does the heavy inference. It's the same architecture used by many commercial smart cameras. (Idea ④, TinyML, does the opposite with a much smaller, less accurate model.)</p>
+
+  <h3 class="newpage">Choosing the model size: we measured it</h3>
+  <p>YOLO26 comes in five sizes, from <b>n</b> (nano, 2.6 M parameters) to <b>x</b> (extra-large, 59 M). Bigger networks notice more but are slower. So instead of guessing, we tested all five on 12 pictures made to look like the ESP32-CAM's: two sample photos in normal and dim light, at 1×, 2× and 3× the distance, with the camera's narrow lens, blur, noise and strong JPEG compression (<code>esp32cam_simulator.py</code>). Each ran on the laptop's GPU and on its CPU.</p>
+  <figure class="w90"><!--SVG:model_tradeoff--><figcaption>Left: people each model found (at least 40% sure). Right: time per picture. The dashed line is the camera: it sends a new picture about every 83 ms, so a model left of the line keeps up with it.</figcaption></figure>
+  <figure class="framed"><img style="width:72%;margin:0 auto" src="figures/model_example.png" alt="The same dim, distant picture: yolo26n finds 2 people, yolo26l finds all 4"><figcaption>The same ESP32-CAM-style picture (dim light, scene twice as far away). The tiny model misses the half-hidden person on the left and the person walking on the right; the large model finds all four. Blue boxes are people, with YOLO's confidence.</figcaption></figure>
+  <table class="compact">
+    <tr><th>Model</th><th class="num">Parameters</th><th class="num">Operations / picture</th><th class="num">People found</th><th class="num">Avg. confidence</th><th class="num">GPU time</th><th class="num">CPU time</th></tr>
+    <tr><td>yolo26n</td><td class="num">2.6 M</td><td class="num">6 billion</td><td class="num">26</td><td class="num">74%</td><td class="num">12 ms</td><td class="num">21 ms</td></tr>
+    <tr><td>yolo26s</td><td class="num">10.0 M</td><td class="num">23 billion</td><td class="num">29</td><td class="num">76%</td><td class="num">14 ms</td><td class="num">52 ms</td></tr>
+    <tr><td>yolo26m</td><td class="num">21.9 M</td><td class="num">76 billion</td><td class="num">29</td><td class="num">73%</td><td class="num">34 ms</td><td class="num">131 ms</td></tr>
+    <tr><td><b>yolo26l</b> ✓</td><td class="num"><b>26.3 M</b></td><td class="num"><b>94 billion</b></td><td class="num"><b>31</b></td><td class="num"><b>79%</b></td><td class="num"><b>45 ms</b></td><td class="num"><b>167 ms</b></td></tr>
+    <tr><td>yolo26x</td><td class="num">59.0 M</td><td class="num">210 billion</td><td class="num">32</td><td class="num">79%</td><td class="num">88 ms</td><td class="num">334 ms</td></tr>
+  </table>
+  <div class="callout prof"><div class="ttl"><span class="icon">✓</span>The decision rule: the most accurate model that still keeps up with the camera</div>
+    <p class="mini">On the GPU that is <b>YOLO26l</b>: 5 more people than YOLO26n (31 vs 26), more confidently (79% vs 74%), in 45 ms. YOLO26x finds one more but, at 88 ms, falls behind the camera. On the CPU only n and s keep up, so there SmartEye uses YOLO26n. Also learned: a larger input size (832 or 960) did not help, since the camera only sends 640×480; and the 16-bit "half precision" GPU mode was slower and lost every YOLO26m/l detection in this library version, so SmartEye uses normal 32-bit maths.</p>
+  </div>
+</section>
+
+<!-- ============================== 06 DSS ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">06</div><div class="t"><div class="eyebrow">Decision Support Systems</div><h2>How it works II: the DSS part</h2></div></div>
+  <p class="lead">YOLO says <i>what is there</i>. The DSS (<code>decision_engine.py</code>) says <i>what it means</i> and <i>what the human should do</i>. It is a classic rule-based DSS with the textbook components:</p>
+
+  <div class="grid3">
+    <div class="card"><h4>Knowledge base</h4><p class="mini">Five IF–THEN rules written by a human expert (you), with thresholds in <code>config.py</code>.</p></div>
+    <div class="card"><h4>Inference engine</h4><p class="mini">Checks every rule on every frame, using timers that measure <i>how long</i> a situation has lasted.</p></div>
+    <div class="card"><h4>Explanation + UI</h4><p class="mini">Each decision carries its reasons ("because nobody around for 23 s"), shown on the dashboard and sent in alerts.</p></div>
+  </div>
+
+  <h3>The rules (knowledge base)</h3>
+  <table>
+    <tr><th>Rule</th><th>IF (facts from vision + time)</th><th>THEN decision</th><th>Level</th><th>Action</th></tr>
+    <tr><td><b>R1</b></td><td>System ARMED <i>and</i> a person visible ≥ 1.5 s</td><td>INTRUDER DETECTED</td><td><span class="badge b-red">ALERT</span></td><td>Telegram photo, beep, flash LED</td></tr>
+    <tr><td><b>R2</b></td><td>Belonging visible <i>and</i> no person for ≥ 10 s</td><td>UNATTENDED ITEM</td><td><span class="badge b-amber">WARNING</span> → <span class="badge b-red">ALERT</span> at 20 s</td><td>Telegram photo (+ beep at ALERT)</td></tr>
+    <tr><td><b>R3</b></td><td>People &gt; capacity (3) for ≥ 3 s</td><td>OVER CAPACITY</td><td><span class="badge b-amber">WARNING</span></td><td>Telegram message</td></tr>
+    <tr><td><b>R4</b></td><td>No person for ≥ 15 s</td><td>ROOM EMPTY: switch off lights/AC</td><td><span class="badge b-blue">INFO</span></td><td>Dashboard only</td></tr>
+    <tr><td><b>R5</b></td><td>None of the above</td><td>NORMAL</td><td><span class="badge b-green">OK</span></td><td>None</td></tr>
+  </table>
+
+  <h3>One risk number: the Weighted Sum Model</h3>
+  <p>To give the human a single "how worried should I be" indicator, three criteria are normalised to 0–1 and combined with weights. This is the Weighted Sum Model, the simplest multi-criteria decision-analysis (MCDA) method:</p>
+  <div class="formula">risk = 60·intrusion + 30·unattended + 10·crowding &nbsp;&nbsp;(0–100)</div>
+  <div class="grid2">
+    <p class="mini"><b>intrusion</b> = 1 if R1 is active, else 0<br><b>unattended</b> = seconds unattended ÷ 20 (max 1)<br><b>crowding</b> = extra people ÷ capacity (max 1)<br>Labels: 0–29 LOW · 30–59 MEDIUM · 60–100 HIGH</p>
+    <p class="mini"><b>Worked example:</b> armed room, a person walks in (intrusion = 1 → 60) while a bag has been alone for 12 s (12/20 = 0.6 → 18) and nobody is crowding (0). Risk = 60 + 18 + 0 = <b>78 → HIGH</b>. The weights encode priorities (intrusion matters most) and can be tuned with the "client".</p>
+  </div>
+
+  <figure class="framed"><img src="figures/dashboard_unattended.png" alt="SmartEye dashboard showing an unattended backpack alert"><figcaption>The real SmartEye window drawn by <code>smart_eye.py</code> (camera input simulated for this report). Left: annotated video with a CCTV timestamp and a red border during an ALERT. Right: people and belongings counts, the weighted risk gauge, and each decision with its advice and its "because …" explanation.</figcaption></figure>
+
+  <h3>Fighting false alarms (pattern recognition is never perfect)</h3>
+  <ul class="mini">
+    <li><b>Confidence threshold 0.40:</b> weak guesses are ignored.</li>
+    <li><b>Persistence:</b> a situation must <i>last</i> (1.5–15 s) before a rule fires, so one wrong frame can't trigger an alarm.</li>
+    <li><b>Grace period (1 s):</b> if YOLO "blinks" and misses the bag for a frame, the timer does not restart.</li>
+    <li><b>Cool-down (30 s) and escalation:</b> the same alert is not repeated every frame, but WARNING → ALERT is sent again.</li>
+    <li>All of this is covered by <code>test_decision_engine.py</code> (5 automatic tests, all passing).</li>
+  </ul>
+
+</section>
+
+<!-- ============================== 07 WIFI RADAR ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">07</div><div class="t"><div class="eyebrow">Bonus · Approach B</div><h2>WiFi Radar: detection without a camera</h2></div></div>
+  <p class="lead">Every WiFi packet is sent on dozens of small frequencies at once (OFDM <b>subcarriers</b>). The receiver measures how each one arrived, giving its <b>Channel State Information (CSI)</b>. When a person moves, the reflections in the room change, and the CSI "shimmers". Software that recognises that pattern becomes a motion sensor. Since 2025 this is even an official standard: <b>IEEE 802.11bf, WLAN Sensing</b>.</p>
+
+  <figure class="w90"><!--SVG:csi_heatmap--><figcaption>Illustrative simulation (not measured data) of CSI amplitude across 52 subcarriers. An empty room is stable, a walking person makes the pattern fluctuate, and a person sitting still changes the pattern but keeps it stable.</figcaption></figure>
+  <figure class="w90"><!--SVG:csi_motion_score--><figcaption>The same simulation turned into a motion score (variability over a 1-second window) compared with a threshold. Note the limitation: a person sitting perfectly still reads as IDLE, just like a PIR motion sensor.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Use ESPectre (open source, actively maintained)</h3>
+      <ul class="mini">
+        <li>Runs on a plain <b>ESP32 DevKit</b> (also C3/C5/C6/S2/S3), ~280 EGP. Use a separate board, not your camera.</li>
+        <li>Two detectors: a light <b>statistical</b> model (turbulence features + logistic fusion), or a tiny <b>neural network</b> (MLP, 529 parameters).</li>
+        <li><b>Flash from the browser</b> (Chrome/Edge) at <code>espectre.dev/tools/flash</code>. No compiling.</li>
+        <li>Live <b>web Monitor</b> showing motion state, score and threshold: perfect to project in class. Works standalone (no Home Assistant needed). GPLv3, release 3.2.1 (20 Nov 2026).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Setup in 6 steps (~1 evening)</h3>
+      <ol class="mini">
+        <li>Plug the ESP32 DevKit into the laptop (data cable).</li>
+        <li>Open <code>espectre.dev/tools/flash</code> in Chrome → <i>Connect USB device</i> → pick the <b>Release</b> firmware.</li>
+        <li>Enter your <b>2.4 GHz hotspot</b> name and password when asked.</li>
+        <li>Open the Monitor tool (<code>espectre.dev/tools/monitor</code>) on the same network.</li>
+        <li>Place the board <b>3–8 m</b> from the hotspot phone and keep the room still for ~10 s while it calibrates.</li>
+        <li>Walk between phone and board: MOTION. Stand still: back to IDLE.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout warn"><div class="ttl"><span class="icon">!</span>Demo caveat: classrooms are full of moving people</div>
+    <p class="mini">With 30 students fidgeting, the radar may say MOTION all the time. Put the phone and the board in a <b>corridor or behind a wall</b> and let one person walk past, or ask the class to freeze for 10 seconds. "It sees me through the wall" is the moment that impresses.</p>
+  </div>
+</section>
+
+<!-- ============================== 08 FUSION ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">08</div><div class="t"><div class="eyebrow">Stretch goal</div><h2>Sensor fusion: two sensors, one decision</h2></div></div>
+  <p class="lead">If SmartEye works early and you still have energy, combine both approaches. Each sensor covers the other's blind spot: the camera can't see behind it or in the dark; the WiFi radar can't tell a person from a fan or see someone sitting still.</p>
+  <figure><!--SVG:fusion--><figcaption>A fusion rule table is a natural DSS extension: four combinations of evidence and four different recommended actions.</figcaption></figure>
+  <div class="grid2">
+    <div class="card"><h4>How to connect them (concept)</h4><p class="mini">ESPectre can publish its motion state over <b>MQTT</b> or a local HTTP API. A small addition to <code>smart_eye.py</code> would read that state each second and pass <code>wifi_motion=True/False</code> into the decision engine as one more fact. Rules R1 and R4 then use both sensors.</p></div>
+    <div class="card"><h4>Is it worth it?</h4><p class="mini">Only after the main demo is rock-solid. Budget ~6 extra hours. Without full integration, you can still show both systems side by side and present the fusion table as "future work", which already earns most of the credit.</p></div>
+  </div>
+</section>
+
+<!-- ============================== 09 SHOPPING ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">09</div><div class="t"><div class="eyebrow">Buy once, buy right</div><h2>Shopping list (Egypt)</h2></div></div>
+  <p class="lead">Prices are approximate retail prices seen online in November 2026 and change often. Items marked "est." are typical market prices I could not verify on a product page.</p>
+
+  <table class="compact">
+    <tr><th>Item</th><th>Why you need it</th><th>Where (examples)</th><th class="num">≈ EGP</th></tr>
+    <tr><td colspan="4" style="background:#ecfdf5;font-weight:800;color:#065f46">MUST BUY · SmartEye core</td></tr>
+    <tr><td><b>ESP32-CAM</b> (AI-Thinker, OV2640 camera)</td><td>Camera + WiFi: the heart of the project</td><td>Makers Electronics (495), Electrolik (550)</td><td class="num">495</td></tr>
+    <tr><td><b>ESP32-CAM-MB</b> USB programmer</td><td>Gives the camera a USB port for power and code upload</td><td>Makers Electronics</td><td class="num">75</td></tr>
+    <tr><td>Micro-USB <b>data</b> cable, ~1 m</td><td>Charge-only cables can't upload code</td><td>Any electronics/mobile shop</td><td class="num">≈ 70 est.</td></tr>
+    <tr class="total"><td colspan="3">Core total</td><td class="num">≈ 640</td></tr>
+    <tr><td colspan="4" style="background:#eff6ff;font-weight:800;color:#1e3a8a">RECOMMENDED · demo insurance</td></tr>
+    <tr><td>Spare ESP32-CAM</td><td>Clone boards sometimes arrive faulty; a spare saves demo day</td><td>Same shops</td><td class="num">495</td></tr>
+    <tr><td>5 V / 2 A USB charger or power bank</td><td>Stable power in class (you may already own one)</td><td>Mobile accessories shop</td><td class="num">≈ 150 est.</td></tr>
+    <tr><td>Mini phone tripod with ¼" screw</td><td>Holds the camera steady; fits the 3D-printed case</td><td>Mobile accessories shop</td><td class="num">≈ 150 est.</td></tr>
+    <tr><td colspan="4" style="background:#f5f3ff;font-weight:800;color:#4c1d95">BONUS · WiFi Radar (Chapter 7)</td></tr>
+    <tr><td>ESP32 DevKit, 30-pin (CP2102 USB chip)</td><td>Runs ESPectre</td><td>Makers Electronics (280), Future Electronics (320)</td><td class="num">280</td></tr>
+    <tr><td>USB cable for it</td><td>Check whether the board is micro-USB or USB-C</td><td>Any</td><td class="num">≈ 50 est.</td></tr>
+    <tr><td colspan="4" style="background:#fff7ed;font-weight:800;color:#9a3412">OPTIONAL · looks</td></tr>
+    <tr><td>3D-printed case (≈ 20 g PLA)</td><td>Professional look (Chapter 12)</td><td>Faculty fab lab, makerspace, or a print service</td><td class="num">≈ 100–300 est.</td></tr>
+    <tr class="total"><td colspan="3">Everything above (core + insurance + bonus + case)</td><td class="num">≈ 1,800</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div class="callout tip"><div class="ttl"><span class="icon">✓</span>At the shop</div>
+      <ul class="mini" style="margin:0">
+        <li>Ask for "<b>ESP32-CAM AI-Thinker with the MB programmer board</b>". Some shops sell them as a bundle.</li>
+        <li>Check the camera's thin ribbon cable is clipped into its connector.</li>
+        <li>Make sure the cable is a <b>data</b> cable. Ask them to test it with a phone file transfer.</li>
+        <li>Order online from Makers Electronics / Future Electronics (delivery in Egypt), or visit the electronics shops downtown (e.g. around Bab El-Louk, Cairo).</li>
+      </ul>
+    </div>
+    <div class="callout info"><div class="ttl"><span class="icon">i</span>Not needed</div>
+      <ul class="mini" style="margin:0">
+        <li>No breadboard, jumper wires, resistors or soldering iron.</li>
+        <li>No Arduino Uno or FTDI adapter (the MB replaces it).</li>
+        <li>No microSD card, no external antenna, no Raspberry Pi.</li>
+        <li>Your laptop and your phone (as hotspot + Telegram) do the rest.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 10 HARDWARE 101 ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">10</div><div class="t"><div class="eyebrow">For complete beginners</div><h2>Hardware 101: meet your boards</h2></div></div>
+  <figure><!--SVG:board_anatomy--><figcaption>Simplified illustration, not to scale. Layouts of clone boards vary slightly. The real ESP32-CAM has its microSD slot and reset button on the underside.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Handle with care</h3>
+      <ul class="mini">
+        <li>Hold boards by the edges; touch a metal object first to discharge static.</li>
+        <li>Don't pull the camera by its lens: the ribbon cable is fragile. If the image fails, re-seat it (lift the dark latch, push the ribbon in, close the latch).</li>
+        <li>The ESP32-CAM gets <b>warm</b> (40–50 °C) when streaming. That's normal; a vented case helps.</li>
+        <li>Never plug the boards in while touching a metal table or loose wires.</li>
+        <li>The flash LED is <b>very</b> bright. Don't stare into it.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>WiFi 101 for this project</h3>
+      <ul class="mini">
+        <li>The ESP32 supports <b>2.4 GHz only</b>. 5 GHz networks are invisible to it.</li>
+        <li>University WiFi often uses a login page or enterprise login, which ESP32 sketches can't easily handle. Use your <b>phone hotspot</b>: you control it and it works anywhere.</li>
+        <li><b>Android:</b> Hotspot settings → AP band → <b>2.4 GHz</b> (or "Extend compatibility").</li>
+        <li><b>iPhone:</b> Personal Hotspot → turn on <b>Maximize Compatibility</b>. The network name is your phone's name.</li>
+        <li>Camera <i>and</i> laptop must join the <b>same</b> hotspot. Mobile data is only needed for Telegram alerts and the first model download.</li>
+      </ul>
+    </div>
+  </div>
+  <figure><!--SVG:connection--><figcaption>Programming setup (once) and run-time setup (every demo). After the first upload, the USB cable is only used for power, so a power bank works too.</figcaption></figure>
+</section>
+
+<!-- ============================== 11 BUILD GUIDE ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">11</div><div class="t"><div class="eyebrow">Follow in order · tick each "done when"</div><h2>Step-by-step build guide</h2></div></div>
+  <p class="lead">Phases 0–1 need <b>no hardware</b>, so start them today while the parts are being delivered. Commands are for Ubuntu; Windows differences are noted.</p>
+
+  <div class="phase">
+    <div class="phase-head"><span class="tag">Phase 0</span><h3>Prepare the laptop</h3><span class="time">≈ 1.5 h (mostly downloads)</span></div>
+    <div class="step"><div class="n">1</div><div><h4>Python environment + AI libraries</h4>
+<pre><span class="k"># Ubuntu terminal. Note the quotes: the folder name contains an apostrophe</span>
+sudo apt install python3-venv python3-pip
+cd "$HOME/College/Dr. Fatma's Hardware Project/laptop"
+python3 -m venv .venv
+source .venv/bin/activate
+<span class="k"># PyTorch for the NVIDIA graphics card first (~3 GB). No NVIDIA card? use .../whl/cpu</span>
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+pip install -r requirements.txt
+python test_decision_engine.py        <span class="c"># should print "All 5 ... tests passed"</span></pre>
+      <p class="mini"><b>Windows:</b> install Python 3.12 from python.org (tick "Add to PATH"), then <code>py -m venv .venv</code>, <code>.venv\Scripts\activate</code>, <code>pip install -r requirements.txt</code>.</p>
+      <div class="done">the test script prints "All 5 decision-engine tests passed."</div></div></div>
+    <div class="step"><div class="n">2</div><div><h4>Arduino IDE 2 + ESP32 support</h4>
+      <ul class="mini">
+        <li>Download Arduino IDE 2 for Linux (AppImage) from <code>arduino.cc/en/software</code>. Run <code>chmod +x arduino-ide_*.AppImage</code>, then start it. If it complains about FUSE: <code>sudo apt install libfuse2t64</code> (Ubuntu 24.04+).</li>
+        <li><i>File → Preferences → Additional boards manager URLs:</i> <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></li>
+        <li><i>Tools → Board → Boards Manager</i> → search <b>esp32</b> → install "esp32 by Espressif Systems".</li>
+        <li>Allow USB serial access, then <b>log out and back in</b>:</li>
+      </ul>
+<pre>sudo usermod -aG dialout $USER
+sudo apt remove brltty      <span class="c"># Ubuntu's braille service grabs the CH340 USB chip</span></pre>
+      <div class="done">"AI Thinker ESP32-CAM" appears under Tools → Board → esp32.</div></div></div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><span class="tag">Phase 1</span><h3>Run SmartEye with your webcam</h3><span class="time">≈ 1 h</span></div>
+    <div class="step"><div class="n">3</div><div><h4>First run</h4>
+<pre>python smart_eye.py 0       <span class="c"># 0 = laptop webcam; the first run downloads the model</span></pre>
+      <p class="mini">Hold a bottle, phone or backpack in front of the webcam. Keys: <span class="kbd">a</span> arm/disarm · <span class="kbd">s</span> snapshot · <span class="kbd">q</span> quit. Test every rule: leave a bag in view and step aside (R2), press <span class="kbd">a</span> and walk in (R1). Then run <code>python plot_session.py</code> to get <code>logs/session_summary.png</code> for your slides.</p>
+      <div class="done">boxes appear around you and your bag, and the decisions on the right change as you move.</div></div></div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><span class="tag">Phase 2</span><h3>Flash the ESP32-CAM</h3><span class="time">≈ 1–2 h</span></div>
+    <div class="step"><div class="n">4</div><div><h4>Stack, plug, select</h4>
+      <p class="mini">Press the ESP32-CAM onto the MB (camera facing up, all 16 pins in). Connect the USB cable to the laptop. In Arduino IDE open <code>firmware/SmartEye_CAM/SmartEye_CAM.ino</code>, set <code>WIFI_SSID</code> and <code>WIFI_PASSWORD</code> to your hotspot, choose <b>Tools → Board → AI Thinker ESP32-CAM</b> and <b>Tools → Port → /dev/ttyUSB0</b> (Windows: COM3 or similar).</p></div></div>
+    <div class="step"><div class="n">5</div><div><h4>Upload and find the IP address</h4>
+      <p class="mini">Click <b>Upload (→)</b>. The MB normally switches the board into upload mode automatically. If you see <i>"Failed to connect"</i>: hold the <b>IO0</b> button on the MB, click Upload, and release the button when "Connecting…" appears. When it finishes, open <i>Tools → Serial Monitor</i> at <b>115200 baud</b> and unplug/replug the USB cable. The board prints its address, for example <code>CAMERA_SOURCE = "http://192.168.43.50/capture"</code>. You can also find the IP in your phone's hotspot "connected devices" list.</p>
+      <div class="done">opening <code>http://&lt;camera-ip&gt;/</code> in the laptop's browser shows live video.</div></div></div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><span class="tag">Phase 3</span><h3>Connect the camera to SmartEye</h3><span class="time">≈ 1 h</span></div>
+    <div class="step"><div class="n">6</div><div><h4>Point SmartEye at the camera</h4>
+      <p class="mini">Edit <code>laptop/config.py</code>: <code>CAMERA_SOURCE = "http://192.168.43.50/capture"</code> (your IP), then run <code>python smart_eye.py</code>. Press <span class="kbd">f</span> to test the flash LED over WiFi. Tune <code>ROOM_CAPACITY</code>, <code>UNATTENDED_AFTER_S</code> and <code>CONFIDENCE</code> for your room.</p>
+      <div class="done">the dashboard shows the ESP32-CAM image at 5+ FPS and the flash toggles with <span class="kbd">f</span>.</div></div></div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><span class="tag">Phase 4</span><h3>Telegram alerts with a photo</h3><span class="time">≈ 30 min</span></div>
+    <div class="step"><div class="n">7</div><div><h4>Create your alert bot</h4>
+      <p class="mini">In Telegram, message <b>@BotFather</b> → <code>/newbot</code> → choose a name → copy the token. Send "hi" to your new bot, then run <code>python telegram_get_chat_id.py</code> and paste the token. Put the token and chat id into <code>config.py</code>. Keep the token out of your slides: anyone with it can control your bot.</p>
+      <div class="done">leaving a bag alone for 10 s sends a photo with the reasons to your phone.</div></div></div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><span class="tag">Phase 5</span><h3>Polish and rehearse</h3><span class="time">≈ 3 h</span></div>
+    <div class="step"><div class="n">8</div><div><h4>Make it demo-proof</h4>
+      <p class="mini">Rehearse the 5-minute script (Chapter 13) <b>three times</b>, once in the real classroom if possible. Check the frame rate with the hotspot in your pocket. Record a backup video of a perfect run on your phone. Optional: flash the WiFi Radar bonus (Chapter 7) and print the case (Chapter 12).</p>
+      <div class="done">you can run the full demo from a cold start (everything off) in under 3 minutes.</div></div></div>
+  </div>
+</section>
+
+<!-- ============================== 12 CASE ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">12</div><div class="t"><div class="eyebrow">Make it look like a product</div><h2>A 3D-printed case</h2></div></div>
+  <p class="lead">A bare board looks like a lab experiment; the same board in a neat case with a lens bezel looks like a product. <code>enclosure/make_case.py</code> is a <b>parametric case generator</b>: type in your board's measurements and it writes print-ready STL files.</p>
+
+  <figure class="framed"><img class="narrow" src="figures/case_render.png" alt="Render of the SmartEye 3D-printed case, assembled and exploded"><figcaption>Generated case: vented body with USB opening and a hidden ¼" tripod-nut pocket in its flat back. The front cover has an engraved lens bezel, a flash window, and the SmartEye logo and name (shown in the two-colour option). ≈ 32 × 47 × 32 mm.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Workflow (measure → test → print)</h3>
+      <ol class="mini">
+        <li><b>Measure</b> your stacked boards with a ruler or caliper: lens and flash-LED positions, stack height, USB position. Clones differ by 1–2 mm, so the defaults are only a starting point.</li>
+        <li>Edit the <b>MEASUREMENTS</b> block at the top of <code>make_case.py</code>, then run:<br><code>pip install manifold3d numpy matplotlib</code><br><code>python make_case.py --preview</code></li>
+        <li>Print <code>fit_test_plate.stl</code> first (≈ 10 min, ≈ 2 g). Lay it on the camera: do the holes line up?</li>
+        <li>Print <code>case_body.stl</code> + <code>case_lid.stl</code>. The cover is a push fit; a drop of glue or tape holds it if loose.</li>
+        <li>Push a ¼"-20 hex nut into the back pocket (a drop of super-glue) and screw the case onto a mini tripod with a ball head. Ask the shop for a price first: <code>enclosure/quote/</code> holds a ready quote package.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Printing details</h3>
+      <table class="compact">
+        <tr><td>Material</td><td><b>PLA</b> (cheap, easy). PETG if the case will sit in a hot car or sun.</td></tr>
+        <tr><td>Settings</td><td>0.2 mm layers · 3 walls · 20% infill · no supports (body open-side up, cover face down)</td></tr>
+        <tr><td>Material use</td><td>≈ 13 g at 20% infill (≈ 25 g if solid)</td></tr>
+        <tr><td>Time</td><td>≈ 1.5–2.5 h of printing</td></tr>
+        <tr><td>Cost</td><td>PLA retails ≈ 0.7–1.4 EGP/g. Print services add labour and a minimum charge, so get a quote by sending the STL files.</td></tr>
+        <tr><td>Where</td><td>Your faculty's fab lab or makerspace (often free for students), a classmate with a printer, or an Egyptian print service (e.g. Printfy3D).</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="callout tip"><div class="ttl"><span class="icon">✓</span>Design rules that matter</div>
+      <ul class="mini" style="margin:0">
+        <li>Plastic doesn't block WiFi; <b>metal</b> or metallic paint does.</li>
+        <li>Keep a flash-LED window: it's your "alarm light".</li>
+        <li>Vents: the ESP32 runs warm while streaming.</li>
+        <li>Two colours look best: dark body + light cover.</li>
+      </ul>
+    </div>
+    <div class="callout info"><div class="ttl"><span class="icon">i</span>Prefer a ready-made design?</div>
+      <p class="mini" style="margin:0">Community ESP32-CAM + MB cases exist, e.g. Printables 286345 ("Case and Tripod Mount") and MakerWorld 2107280. <b>Read the comments first</b>: at least one user reports a fit problem because clone boards vary, which is why the generator here is parametric.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 13 DEMO ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">13</div><div class="t"><div class="eyebrow">Show time</div><h2>Demo day script (5 minutes)</h2></div></div>
+  <table>
+    <tr><th>Time</th><th>You do / say</th><th>They see</th></tr>
+    <tr><td class="num">0:00</td><td>The problem: lost bags, wasted electricity, rooms nobody checks after hours. Show the architecture slide.</td><td>Pipeline diagram (Chapter 4)</td></tr>
+    <tr><td class="num">0:45</td><td>Show the cased camera on its tripod, pointed at a desk ("the monitored zone"), not at the audience.</td><td>Live dashboard: NORMAL, people count</td></tr>
+    <tr><td class="num">1:30</td><td><b>Scene 1:</b> put your backpack on the desk and walk away. Talk while the timer runs.</td><td>10 s → WARNING, 20 s → ALERT; your phone buzzes; show the Telegram photo</td></tr>
+    <tr><td class="num">2:30</td><td><b>Scene 2:</b> "It's 10 pm": press <span class="kbd">a</span>. A classmate walks in.</td><td>Red frame, beep, flash LED blinks, risk HIGH, photo sent</td></tr>
+    <tr><td class="num">3:15</td><td><b>Scene 3:</b> four people step in, then everyone leaves.</td><td>OVER CAPACITY → ROOM EMPTY "switch off AC"</td></tr>
+    <tr><td class="num">3:45</td><td>Explain one decision's "because …" lines and the weighted risk formula. Show <code>session_summary.png</code>.</td><td>Explainable DSS + reporting</td></tr>
+    <tr><td class="num">4:20</td><td><i>(Bonus)</i> WiFi Radar: walk past the ESP32 behind the door.</td><td>Monitor flips to MOTION without any camera</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div class="callout tip"><div class="ttl"><span class="icon">✓</span>Checklist (night before + 15 min before)</div>
+      <ul class="mini" style="margin:0">
+        <li>Phone charged; hotspot on, 2.4 GHz, same name/password as the sketch; mobile data on.</li>
+        <li>Laptop charged and joined to the hotspot; virtual environment activated.</li>
+        <li>Camera powered → wait for the red LED → open <code>http://&lt;ip&gt;/</code> once.</li>
+        <li>Send one test alert to Telegram. Set <code>ROOM_CAPACITY</code> to fit the scene.</li>
+        <li>Backpack ready. Phone screen brightness up. Notifications from other apps muted.</li>
+      </ul>
+    </div>
+    <div class="callout danger"><div class="ttl"><span class="icon">!</span>Plan B (always have one)</div>
+      <ul class="mini" style="margin:0">
+        <li>Camera won't connect? Run <code>python smart_eye.py 0</code>: the <b>same AI and DSS on the laptop webcam</b>. Explain that the WiFi camera is just another source.</li>
+        <li>No internet for Telegram? The dashboard, beep and flash still work.</li>
+        <li>Everything fails? Play the backup video you recorded in Phase 5.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 14 TROUBLESHOOTING ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">14</div><div class="t"><div class="eyebrow">When something goes wrong</div><h2>Troubleshooting</h2></div></div>
+  <table>
+    <tr><th style="width:30%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr>
+    <tr><td>No <code>/dev/ttyUSB0</code> port on Ubuntu</td><td><i>brltty</i> service grabbed the CH340 chip, or no permission</td><td><code>sudo apt remove brltty</code>, <code>sudo usermod -aG dialout $USER</code>, log out/in, replug</td></tr>
+    <tr><td>Port appears and disappears; nothing in <code>lsusb</code></td><td>Charge-only USB cable</td><td>Use a data cable (it should transfer files from a phone)</td></tr>
+    <tr><td>"Failed to connect to ESP32: Timed out…"</td><td>Board not in upload mode</td><td>Hold <b>IO0</b> on the MB while uploading; release at "Connecting…"</td></tr>
+    <tr><td>"Camera init FAILED (0x105 / 0x20004)"</td><td>Ribbon cable loose, or wrong board selected</td><td>Re-seat the ribbon; select "AI Thinker ESP32-CAM"</td></tr>
+    <tr><td>"Brownout detector was triggered" / random resets</td><td>Not enough current from the USB port</td><td>Another port, shorter cable, 5 V/2 A charger or power bank (no unpowered hubs)</td></tr>
+    <tr><td>Serial Monitor: "waiting for download"</td><td>Serial control lines held the board in boot mode</td><td>Close the monitor, replug USB, reopen; or read the IP from the hotspot's device list</td></tr>
+    <tr><td>"WiFi failed… Restarting" loop</td><td>5 GHz hotspot, typo in SSID/password</td><td>Force 2.4 GHz / Maximize Compatibility; check spelling (case-sensitive)</td></tr>
+    <tr><td>SmartEye stuck on "Waiting for camera…"</td><td>Laptop on a different network, wrong IP</td><td>Join the same hotspot; open <code>http://&lt;ip&gt;/</code> in a browser first</td></tr>
+    <tr><td>Low FPS (&lt; 4)</td><td>Weak WiFi, or the AI runs on the CPU</td><td>Move the phone closer; check the start-up line says "on GPU"; close other apps</td></tr>
+    <tr><td>Start-up says "on CPU" on the Dell</td><td>CPU-only PyTorch, or NVIDIA driver problem</td><td><code>nvidia-smi</code> must list the T1200; reinstall PyTorch with the <code>cu130</code> line (Chapter 11). SmartEye still runs meanwhile, with <code>yolo26n</code></td></tr>
+    <tr><td>Image dark / upside-down</td><td>Room lighting, mounting direction</td><td>More light; set <code>set_vflip</code>/<code>set_hmirror</code> to 1 in the sketch</td></tr>
+    <tr><td>Backpack not detected</td><td>Too small/far, odd angle, low confidence</td><td>Move closer; lower <code>CONFIDENCE</code> to 0.30; use a classic backpack shape</td></tr>
+    <tr><td>Model download fails</td><td>No internet / old ultralytics</td><td><code>pip install -U ultralytics</code>; or set <code>MODEL = "yolo11n.pt"</code></td></tr>
+    <tr><td>No Telegram message</td><td>Bot never messaged, wrong chat id, no data</td><td>Send "hi" to the bot, rerun <code>telegram_get_chat_id.py</code>, enable mobile data</td></tr>
+    <tr><td>WiFi Radar always says MOTION</td><td>People moving, noisy link</td><td>Quieter spot, re-calibrate in a still room, try the High Accuracy detector</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 15 PLAN ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">15</div><div class="t"><div class="eyebrow">Timeline · today is 24 Nov 2026</div><h2>3-week plan with a buffer week</h2></div></div>
+  <p class="lead">Designed for a deadline between 8 and 22 December, about 1 hour per day on average. Software starts on day 1 because it doesn't need the hardware.</p>
+  <div class="gantt">
+    <div class="g-head"><div>Task</div><div>Wk 1 · 24–30 Nov</div><div>Wk 2 · 1–7 Dec</div><div>Wk 3 · 8–14 Dec</div><div>Buffer · 15–21 Dec</div></div>
+    <div class="g-row"><div class="g-lbl">Read report, order parts<small>Makers / Future Electronics</small></div><div class="g-track"><div class="g-bar hw" style="left:0%;width:7.1%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Python + SmartEye on webcam<small>Phases 0–1</small></div><div class="g-track"><div class="g-bar sw" style="left:3.6%;width:10.7%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Telegram bot<small>Phase 4 (no hardware needed)</small></div><div class="g-track"><div class="g-bar sw" style="left:10.7%;width:3.6%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Parts arrive · flash ESP32-CAM<small>Phase 2</small></div><div class="g-track"><div class="g-bar hw" style="left:14.3%;width:14.3%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Connect camera · tune rules<small>Phase 3</small></div><div class="g-track"><div class="g-bar ds" style="left:25%;width:14.3%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Measure · fit test · print case<small>Chapter 12</small></div><div class="g-track"><div class="g-bar opt" style="left:28.6%;width:17.9%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Bonus: WiFi Radar<small>Chapter 7</small></div><div class="g-track"><div class="g-bar opt" style="left:42.9%;width:7.1%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Slides + viva Q&amp;A study<small>Chapter 16</small></div><div class="g-track"><div class="g-bar ds" style="left:50%;width:14.3%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Full rehearsal ×3 + backup video<small>Phase 5</small></div><div class="g-track"><div class="g-bar sw" style="left:57.1%;width:14.3%"></div></div></div>
+    <div class="g-row"><div class="g-lbl">Buffer for surprises<small>delivery delays, broken board</small></div><div class="g-track"><div class="g-bar buf" style="left:75%;width:25%"></div></div></div>
+  </div>
+  <div class="legend"><span><i style="background:#eb6834"></i>Hardware</span><span><i style="background:#2a78d6"></i>Software / rehearsal</span><span><i style="background:#1baf7a"></i>DSS &amp; presentation</span><span><i style="background:#6250d6"></i>Optional extras</span><span><i style="background:#cbd5e1"></i>Buffer</span></div>
+  <div class="callout warn"><div class="ttl"><span class="icon">!</span>If your deadline is 8 December</div>
+    <p class="mini">Drop the case and the WiFi Radar, and compress Week 3 into the weekend of 5–7 Dec. SmartEye with webcam + ESP32-CAM + Telegram is the part that earns the grade.</p>
+  </div>
+</section>
+
+<!-- ============================== 16 VIVA ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">16</div><div class="t"><div class="eyebrow">Understand it, don't memorise it</div><h2>Viva prep: likely questions &amp; answers</h2></div></div>
+  <div class="two-col">
+    <div class="qa"><div class="q">Where exactly is the "WiFi module" and what does it do?</div><div class="a">The ESP32 chip on the ESP32-CAM has built-in 2.4 GHz 802.11 b/g/n WiFi. It joins the hotspot, runs a small HTTP server, and sends JPEG frames on request. It also receives commands back (the <code>/flash</code> endpoint).</div></div>
+    <div class="qa"><div class="q">Why not run the AI on the ESP32?</div><div class="a">It has 240 MHz cores and about 4.5 MB of memory. YOLO26l needs ≈ 26 M parameters and ≈ 94 billion operations per picture; even the tiny YOLO26n needs ≈ 6 billion. So we use edge offloading: a cheap sensor node plus a nearby computer for inference.</div></div>
+    <div class="qa"><div class="q">How does YOLO work, briefly?</div><div class="a">A single-stage CNN detector: one forward pass over the image predicts bounding boxes, class probabilities and confidence scores. Low-confidence and duplicate boxes are removed (threshold + non-maximum suppression).</div></div>
+    <div class="qa"><div class="q">Why YOLO26l and not a smaller or bigger model?</div><div class="a">We measured all five sizes on 12 ESP32-CAM-style pictures. Accuracy grows with size, with diminishing returns: n found 26 people, l 31, x 32. On our GPU, l takes 45 ms, faster than the camera's ~83 ms between pictures; x takes 88 ms and would fall behind for one extra person. So we picked the most accurate model that keeps up.</div></div>
+    <div class="qa"><div class="q">Did you train the model?</div><div class="a">No. We use weights pre-trained on COCO (80 classes, ~118k training images). That's transfer of a pre-trained model, standard practice. Training a custom class (e.g. "student ID card") with Roboflow/Ultralytics is future work.</div></div>
+    <div class="qa"><div class="q">What does a confidence of 0.40 mean, and why that value?</div><div class="a">Detections below 40% certainty are ignored. Higher means fewer false positives (precision), lower means fewer misses (recall). 0.40 worked well in our tests; the DSS timers absorb the remaining noise.</div></div>
+    <div class="qa"><div class="q">Where is the Decision Support System?</div><div class="a"><code>decision_engine.py</code>: a rule-based DSS with a knowledge base (rules R1–R5), an inference engine (evaluated every frame, with timers), an explanation facility ("because …") and a user interface (dashboard + alerts). It supports the human; it doesn't replace them.</div></div>
+    <div class="qa"><div class="q">Why rules instead of machine learning for the decisions?</div><div class="a">Explainability and no training data. Every decision can be traced to a rule and a threshold, and the "client" (security office) can audit and change them. That matters for alarms that affect people.</div></div>
+    <div class="qa"><div class="q">Explain the risk score.</div><div class="a">A Weighted Sum Model (an MCDA method): risk = 60·intrusion + 30·unattended + 10·crowding, with each criterion normalised to 0–1. The weights express priorities and could be set with stakeholders, for example using AHP pairwise comparison.</div></div>
+    <div class="qa"><div class="q">How do you avoid false alarms?</div><div class="a">Confidence threshold, persistence timers (a condition must last 1.5–15 s), a 1 s grace period for missed frames, cool-down between repeated alerts, and escalation levels. All are unit-tested.</div></div>
+    <div class="qa"><div class="q">What frame rate and latency do you get?</div><div class="a">About 5–12 FPS end to end (shown live on the dashboard), limited mostly by the WiFi transfer of each JPEG; the AI itself needs only ~45 ms per picture on the GPU. Alerts arrive on the phone a few seconds after a rule fires.</div></div>
+    <div class="qa"><div class="q">What if WiFi drops during operation?</div><div class="a">The laptop's frame grabber retries and shows "Waiting for camera…". The ESP32 sketch reconnects or restarts itself after a 20 s timeout. Stale frames (older than 5 s) are never analysed.</div></div>
+    <div class="qa"><div class="q">Why a phone hotspot instead of the university WiFi?</div><div class="a">Campus networks often use captive portals or WPA2-Enterprise, which are awkward for microcontrollers. The ESP32 also needs 2.4 GHz. A hotspot is controlled, portable and reproducible.</div></div>
+    <div class="qa"><div class="q">What about privacy?</div><div class="a">All AI runs locally on the laptop: no cloud vision service. Only alert snapshots leave the room, to a private Telegram chat. The WiFi Radar bonus shows a camera-free alternative for sensitive spaces.</div></div>
+    <div class="qa"><div class="q">What are the limitations?</div><div class="a">Poor low-light images (OV2640), occlusion, small or far objects, single viewpoint, no identity tracking (it can't tell whose bag it is), and COCO confusions (backpack vs handbag). A still person also isn't "motion" for the WiFi Radar.</div></div>
+    <div class="qa"><div class="q">What is CSI? (if you show the bonus)</div><div class="a">Channel State Information: the amplitude and phase of each OFDM subcarrier as measured by the receiver. Human movement changes the multipath reflections, so CSI fluctuates. ESPectre detects this with statistical features or a tiny neural network. It is now standardised as IEEE 802.11bf.</div></div>
+    <div class="qa"><div class="q">How would you improve it with more time?</div><div class="a">Object tracking (e.g. ByteTrack) to link bags to owners, custom-trained classes, multiple cameras, sensor fusion with the WiFi Radar, a web dashboard, and on-device TinyML to remove the laptop.</div></div>
+  </div>
+  <h3>If asked "what did you build yourself?"</h3>
+  <table>
+    <tr><th>Part</th><th>Reused (and why that's OK)</th><th>Yours (what you explain and defend)</th></tr>
+    <tr><td>Camera firmware</td><td>Espressif's camera driver and web-server library</td><td><code>SmartEye_CAM.ino</code>: WiFi join, <code>/capture</code>, <code>/stream</code>, <code>/flash</code> endpoints</td></tr>
+    <tr><td>Object detection</td><td>YOLO26 pre-trained on COCO by Ultralytics (standard practice)</td><td>Benchmarked 5 model sizes and chose one, confidence threshold, which classes matter</td></tr>
+    <tr><td>Decision support</td><td>Nothing: it's all in this folder</td><td><code>decision_engine.py</code>: rules, timers, weighted risk, explanations</td></tr>
+    <tr><td>Interface &amp; alerts</td><td>OpenCV window, Telegram Bot API</td><td>Dashboard design, alert policy (levels, cool-down), logs and charts</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 17 GLOSSARY ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">17</div><div class="t"><div class="eyebrow">Plain-English definitions</div><h2>Glossary</h2></div></div>
+  <table>
+    <tr><td style="width:24%"><b>ESP32</b></td><td>A cheap microcontroller (tiny computer on a chip) from Espressif with built-in WiFi and Bluetooth.</td></tr>
+    <tr><td><b>ESP32-CAM</b></td><td>An ESP32 board by AI-Thinker with a camera connector, an OV2640 camera, 4 MB PSRAM and a flash LED.</td></tr>
+    <tr><td><b>ESP32-CAM-MB</b></td><td>A small adapter board with a USB-to-serial chip (CH340) so a computer can power and program the ESP32-CAM.</td></tr>
+    <tr><td><b>Firmware / sketch</b></td><td>The program that runs on the microcontroller. In the Arduino world, a program is called a sketch (<code>.ino</code>).</td></tr>
+    <tr><td><b>GPIO</b></td><td>General-purpose input/output pin. GPIO 4 drives the flash LED.</td></tr>
+    <tr><td><b>HTTP endpoint</b></td><td>A web address the camera answers, e.g. <code>/capture</code> returns one JPEG.</td></tr>
+    <tr><td><b>MJPEG stream</b></td><td>"Motion JPEG": video sent as a continuous series of JPEG pictures (<code>/stream</code>).</td></tr>
+    <tr><td><b>2.4 GHz / 5 GHz</b></td><td>The two common WiFi bands. The ESP32 only supports 2.4 GHz.</td></tr>
+    <tr><td><b>CNN</b></td><td>Convolutional neural network: the type of AI model used for images.</td></tr>
+    <tr><td><b>YOLO</b></td><td>"You Only Look Once": a family of fast, single-pass object detectors. We use YOLO26l (YOLO26n when there is no GPU).</td></tr>
+    <tr><td><b>GPU</b></td><td>Graphics card: about a thousand small cores (on our T1200) that do the neural network's maths in parallel. Ours runs YOLO26l ~4× faster than the CPU.</td></tr>
+    <tr><td><b>COCO</b></td><td>A public dataset of everyday photos with 80 labelled object classes, used to pre-train YOLO.</td></tr>
+    <tr><td><b>Bounding box / confidence</b></td><td>The rectangle around a detected object / how sure the model is (0–1).</td></tr>
+    <tr><td><b>Inference</b></td><td>Running an already-trained model on new data.</td></tr>
+    <tr><td><b>FPS</b></td><td>Frames per second processed by the whole system.</td></tr>
+    <tr><td><b>DSS</b></td><td>Decision Support System: software that helps a human decide by organising data, applying models or rules, and recommending actions.</td></tr>
+    <tr><td><b>Rule-based system</b></td><td>A DSS whose knowledge is written as IF–THEN rules; easy to explain and audit.</td></tr>
+    <tr><td><b>Weighted Sum Model</b></td><td>Multi-criteria method: score = Σ weightᵢ × criterionᵢ, with each criterion normalised.</td></tr>
+    <tr><td><b>CSI</b></td><td>Channel State Information: per-subcarrier amplitude/phase of a WiFi signal, used for WiFi sensing.</td></tr>
+    <tr><td><b>OFDM subcarrier</b></td><td>WiFi splits its channel into many narrow frequencies sent in parallel; each one is a subcarrier.</td></tr>
+    <tr><td><b>Multipath</b></td><td>A radio signal reaches the receiver by several paths (direct, reflections); people moving change them.</td></tr>
+    <tr><td><b>Brownout</b></td><td>A short voltage drop that makes the ESP32 reset itself; caused by weak power.</td></tr>
+    <tr><td><b>STL / PLA</b></td><td>The 3D-model file format printers use / the most common, easy 3D-printing plastic.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 18 FOLDER + SOURCES ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">18</div><div class="t"><div class="eyebrow">Everything that came with this report</div><h2>Folder contents &amp; sources</h2></div></div>
+  <div class="folder">Dr. Fatma's Hardware Project/
+├── README.md                     <span class="d">← quick start</span>
+├── SmartEye_Report.pdf           <span class="d">← this report</span>
+├── firmware/SmartEye_CAM/
+│   └── SmartEye_CAM.ino          <span class="d">← upload to the ESP32-CAM (set your hotspot name/password)</span>
+├── laptop/
+│   ├── smart_eye.py              <span class="d">← main app: camera → YOLO → DSS → dashboard + alerts</span>
+│   ├── decision_engine.py        <span class="d">← the DSS: rules, timers, weighted risk, explanations</span>
+│   ├── config.py                 <span class="d">← all settings (camera IP, thresholds, Telegram)</span>
+│   ├── test_decision_engine.py   <span class="d">← 5 automatic tests of the rules (no hardware needed)</span>
+│   ├── telegram_get_chat_id.py   <span class="d">← helper to set up phone alerts</span>
+│   ├── esp32cam_simulator.py     <span class="d">← fake ESP32-CAM: your phone's camera with ESP32-CAM picture quality</span>
+│   ├── plot_session.py           <span class="d">← charts from the logs for your slides</span>
+│   └── requirements.txt
+├── enclosure/
+│   ├── make_case.py              <span class="d">← parametric 3D-printed case generator</span>
+│   ├── preview.png
+│   └── stl/                      <span class="d">← case_body, case_lid, fit_test_plate (default sizes)</span>
+└── report_source/                <span class="d">← HTML/CSS/figures used to build this PDF</span></div>
+
+  <h3>Sources (checked November 2026)</h3>
+  <ol class="sources">
+    <li>ESPectre, WiFi CSI motion detection for ESP32 (README, SETUP, ALGORITHMS, performance and changelog docs): https://github.com/francescopace/espectre</li>
+    <li>Hackaday, "Make your own ESP32-based person sensor, no special hardware needed" (28 Jan 2026): https://hackaday.com/2026/01/28/make-your-own-esp32-based-person-sensor-no-special-hardware-needed</li>
+    <li>Adafruit Learn, ESPectre Human Detector for Feather: https://learn.adafruit.com/espectre-human-detector-for-feather/overview</li>
+    <li>Hackster, ESP-CSI DIY WiFi human presence detection (accuracy vs mmWave radar): https://www.hackster.io/limengdu0117/esp-csi-diy-wifi-human-presence-detection-f80508</li>
+    <li>IEEE SA, IEEE 802.11bf WLAN Sensing (approved May 2025): https://standards.ieee.org/beyond-standards/ieee-802-11bf-aims-to-enable-a-new-application-of-wlan-technology-wlan-sensing</li>
+    <li>Ultralytics YOLO26 documentation and benchmarks: https://docs.ultralytics.com/models/yolo26/ · prediction mode: https://docs.ultralytics.com/modes/predict/</li>
+    <li>Edge Impulse, FOMO object detection for constrained devices: https://docs.edgeimpulse.com/docs/edge-impulse-studio/learning-blocks/object-detection/fomo-object-detection-for-constrained-devices</li>
+    <li>Espressif arduino-esp32 core (Boards Manager URL, releases): https://github.com/espressif/arduino-esp32</li>
+    <li>Random Nerd Tutorials, ESP32-CAM troubleshooting guide: https://randomnerdtutorials.com/esp32-cam-troubleshooting-guide/</li>
+    <li>Makerguides, fixing ESP32-CAM brownout: https://www.makerguides.com/fix-brownout-of-esp32-cam/</li>
+    <li>Ubuntu Launchpad bug 1970408, brltty disconnecting ttyUSB0 used for Arduino: https://bugs.launchpad.net/ubuntu/+source/brltty/+bug/1970408</li>
+    <li>Arduino forum, ESP32-CAM face detection / recognition in newer cores: https://forum.arduino.cc/t/esp32-cam-facial-detection-recognition/980773</li>
+    <li>Makers Electronics (Egypt): ESP32-CAM https://makerselectronics.com/product/esp32-cam-esp32-s-wifibluetooth-with-ov2640-camera-module/ · ESP32-CAM-MB https://makerselectronics.com/product/esp32-cam-mb-micro-module-esp32-cam/ · ESP32 30-pin https://makerselectronics.com/product/esp32-development-board-wifi-and-bluetooth-30-pin-with-cp2102</li>
+    <li>Future Electronics Egypt, ESP32 board: https://store.fut-electronics.com/products/esp-32 · Electrolik, ESP32-CAM: https://electrolik-eg.com/product/esp32-cam-ov2640/</li>
+    <li>People-counting inspiration (ESP32-CAM + YOLOv5): https://github.com/heliumonoxide/people-monitoring-device</li>
+    <li>Community cases: https://www.printables.com/model/286345-esp32-cam-case-and-tripod-mount · https://makerworld.com/en/models/2107280 · https://makerworld.com/en/models/1220385</li>
+  </ol>
+  <p class="small muted">All diagrams in this report were drawn specifically for it. CSI charts are simulations for teaching, not measurements. The dashboard image is the real program output with simulated camera input. The model comparison in Chapter 5 was measured on the Dell Precision 5560 on 25 Nov 2026, using Ultralytics' sample photos (<code>make_model_figures.py</code>). Prices and software versions change, so re-check them before buying or installing.</p>
+</section>
+
+</body>
+</html>

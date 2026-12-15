@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+build/
+dist/
+
+# SmartEye runtime output (events, occupancy history, alert snapshots)
+logs/
+
+# Local training data and Ultralytics training runs
+environments/*/images/
+runs/
+*.cache
+
+# Local secrets and machine-specific files (the Telegram token lives in the
+# environment variables SMARTEYE_TELEGRAM_TOKEN / SMARTEYE_TELEGRAM_CHAT_ID,
+# or in laptop/config.py, which is not tracked with real values)
+.env
+secrets.*
+*.local
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

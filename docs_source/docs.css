@@ -1,0 +1,27 @@
+/* extras on top of ../report_source/style.css */
+pre { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 8.4pt; background: #0f172a; color: #e2e8f0;
+      padding: 8px 11px; border-radius: 8px; margin: 6px 0 10px; white-space: pre-wrap; break-inside: avoid; line-height: 1.45; }
+pre .c { color: #94a3b8; }
+.os { display: inline-block; font: 700 7pt Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px;
+      border-radius: 99px; margin-right: 4px; vertical-align: 1px; }
+.os.win { background: #dbeafe; color: #1e3a8a; } .os.lin { background: #fef3c7; color: #92400e; }
+.simple-cover { page: cover; height: 297mm; width: 210mm; padding: 26mm 20mm; display: flex; flex-direction: column; break-after: page;
+      background: radial-gradient(120% 80% at 80% 0%, #1e3a8a 0%, #0f172a 45%, #070b14 100%); color: #e2e8f0; }
+.simple-cover .kicker { font: 700 8.5pt Inter, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #5eead4; }
+.simple-cover h1 { font-size: 44pt; color: #fff; letter-spacing: -.03em; margin: 10mm 0 4mm; }
+.simple-cover h1 span { color: #5eead4; }
+.simple-cover .sub { font: 500 14pt "Space Grotesk", Inter, sans-serif; color: #cbd5e1; max-width: 150mm; line-height: 1.4; }
+.simple-cover .art { margin: 14mm -4mm 8mm; } .simple-cover .art svg { width: 100%; height: auto; }
+.simple-cover .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 9pt; color: #94a3b8;
+      border-top: 1px solid rgba(148,163,184,.25); padding-top: 4mm; }
+.simple-cover .toc2 { margin-top: 6mm; columns: 2; font-size: 10pt; color: #cbd5e1; } .simple-cover .toc2 div { margin: 1.5mm 0; }
+.simple-cover .toc2 b { color: #5eead4; margin-right: 3mm; }
+h2.sec { font-size: 17pt; margin: 16px 0 8px; display: flex; align-items: center; gap: 10px; break-after: avoid; }
+h2.sec .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 11pt; }
+.pf { white-space: nowrap; font-weight: 700; color: var(--muted); }
+table.sheet td:last-child, table.sheet th:last-child { width: 24mm; }
+table.sheet td.res { width: 30mm; }
+table.sheet td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.status { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.status .card ul { margin: 0; }
+img.shot { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
