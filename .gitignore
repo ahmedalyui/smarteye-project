@@ -18,6 +18,9 @@ environments/*/images/
 runs/
 *.cache
 
+# YOLO weights (downloaded on first run - see README)
+*.pt
+
 # Local secrets and machine-specific files (the Telegram token lives in the
 # environment variables SMARTEYE_TELEGRAM_TOKEN / SMARTEYE_TELEGRAM_CHAT_ID,
 # or in laptop/config.py, which is not tracked with real values)
